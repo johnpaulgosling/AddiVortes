@@ -538,9 +538,13 @@ static void reassign_euclidean_circle(const double* x_row, int n, int p,
 template<bool LatActive, bool LonActive>
 static void reassign_sphere2_active(const double* x_row, int n,
                                     const double* centres, int nC,
-                                    int lon_col, bool ordinary_centres,
+                                    int lat_col, int lon_col, bool ordinary_centres,
                                     AssignmentDelta delta, int touched,
                                     const AssignmentCache& prev, AssignmentCache& out,
+                                    const std::vector<int>& metric,
+                                    const std::vector<int>& members,
+                                    const std::vector<int>& cats,
+                                    const std::vector<double>& cat_weight,
                                     AssignScratch& scratch) {
   const bool full = delta == AssignmentDelta::FullRecompute ||
                     prev.assignment.size() != static_cast<size_t>(n) ||
@@ -568,14 +572,11 @@ static void reassign_sphere2_active(const double* x_row, int n,
     const double lon = x_row[2 * static_cast<size_t>(obs) + 1];
     const bool ordinary_lon = ordinary_centres && std::fabs(lon) <= M_PI;
     const auto exact_key = [&](int c) {
-      const double angle_diff = LonActive
-        ? std::cos(lon - centres[c + lon_col * nC]) : 1.0;
-      double cosine = sin_lat * (LatActive ? scratch.centre_sin[c] : sin_lat) +
-        cos_lat * (LatActive ? scratch.centre_cos[c] : cos_lat) * angle_diff;
-      if (cosine > 1.0) cosine = 1.0;
-      if (cosine < -1.0) cosine = -1.0;
-      const double angle = std::acos(cosine);
-      return angle * angle;
+      const double* row = x_row + 2 * static_cast<size_t>(obs);
+      double centre[2] = {row[0], row[1]};
+      if constexpr (LatActive) centre[0] = centres[c + lat_col * nC];
+      if constexpr (LonActive) centre[1] = centres[c + lon_col * nC];
+      return calc_distance(row, centre, 2, members, metric, cats, cat_weight);
     };
     for (int c = first; c < end; ++c) {
       double angle_diff = 1.0;
@@ -615,6 +616,10 @@ static void reassign_sphere2(const double* x_row, int n,
                              const double* centres, int nC, int d,
                              const int* dim0, AssignmentDelta delta, int touched,
                              const AssignmentCache& prev, AssignmentCache& out,
+                             const std::vector<int>& metric,
+                             const std::vector<int>& members,
+                             const std::vector<int>& cats,
+                             const std::vector<double>& cat_weight,
                              AssignScratch& scratch) {
   if (scratch.sphere_sin.size() != static_cast<size_t>(n)) {
     scratch.sphere_sin.resize(n);
@@ -658,17 +663,17 @@ static void reassign_sphere2(const double* x_row, int n,
   }
 
   if (lat_col >= 0 && lon_col >= 0) {
-    reassign_sphere2_active<true, true>(x_row, n, centres, nC, lon_col,
-      ordinary_centres, delta, touched, prev, out, scratch);
+    reassign_sphere2_active<true, true>(x_row, n, centres, nC, lat_col, lon_col,
+      ordinary_centres, delta, touched, prev, out, metric, members, cats, cat_weight, scratch);
   } else if (lat_col >= 0) {
-    reassign_sphere2_active<true, false>(x_row, n, centres, nC, lon_col,
-      ordinary_centres, delta, touched, prev, out, scratch);
+    reassign_sphere2_active<true, false>(x_row, n, centres, nC, lat_col, lon_col,
+      ordinary_centres, delta, touched, prev, out, metric, members, cats, cat_weight, scratch);
   } else if (lon_col >= 0) {
-    reassign_sphere2_active<false, true>(x_row, n, centres, nC, lon_col,
-      ordinary_centres, delta, touched, prev, out, scratch);
+    reassign_sphere2_active<false, true>(x_row, n, centres, nC, lat_col, lon_col,
+      ordinary_centres, delta, touched, prev, out, metric, members, cats, cat_weight, scratch);
   } else {
-    reassign_sphere2_active<false, false>(x_row, n, centres, nC, lon_col,
-      ordinary_centres, delta, touched, prev, out, scratch);
+    reassign_sphere2_active<false, false>(x_row, n, centres, nC, lat_col, lon_col,
+      ordinary_centres, delta, touched, prev, out, metric, members, cats, cat_weight, scratch);
   }
 }
 
@@ -690,7 +695,7 @@ static void reassign(const double* x_row, int n, int p,
   if (p == 2 && metric.size() == 1 && metric[0] == 1 &&
       members.size() == 1 && members[0] == 2) {
     reassign_sphere2(x_row, n, centres, nC, d, scratch.dim0.data(),
-                     delta, touched, prev, out, scratch);
+                     delta, touched, prev, out, metric, members, cats, cat_weight, scratch);
     return;
   }
 
