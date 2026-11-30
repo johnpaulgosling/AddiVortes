@@ -227,7 +227,7 @@ test_that("covariateStructure assigns distinct membership for auto-detected cate
   expect_equal(colnames(san$data), c("age", "income", "region", "product"))
 })
 
-test_that("AddiVortes fits with Eskin distance when cat.onehot is FALSE", {
+test_that("AddiVortes fits with Eskin distance when catOnehot is FALSE", {
   skip_on_cran()
   withr::local_seed(87)
   n <- 40
@@ -242,7 +242,7 @@ test_that("AddiVortes fits with Eskin distance when cat.onehot is FALSE", {
 
   fit <- AddiVortes(y, x,
     m = 5, totalMCMCIter = 30, mcmcBurnIn = 10,
-    cat.onehot = FALSE, showProgress = FALSE
+    catOnehot = FALSE, showProgress = FALSE
   )
 
   expect_true(is.finite(fit$inSampleRmse))
@@ -457,8 +457,8 @@ expect_eskin_match_is_free <- function(ncat, weight) {
   )
 }
 
-minimal_eskin_fit <- function(metric_aug, member_aug, eskin, tess, mu) {
-  p <- length(metric_aug)
+minimal_eskin_fit <- function(metricAug, memberAug, eskin, tess, mu) {
+  p <- length(metricAug)
   new_AddiVortes(
     posteriorTess = list(list(tess)),
     posteriorDim = list(list(seq_len(ncol(tess)))),
@@ -471,8 +471,8 @@ minimal_eskin_fit <- function(metric_aug, member_aug, eskin, tess, mu) {
     inSampleRmse = NA_real_,
     metric = rep(0L, p),
     members = NULL,
-    metric_aug = as.integer(metric_aug),
-    member_aug = as.integer(member_aug),
+    metricAug = as.integer(metricAug),
+    memberAug = as.integer(memberAug),
     eskin = eskin
   )
 }
@@ -578,7 +578,7 @@ test_that("AddiVortes stores training Eskin level counts and weights", {
   fit <- AddiVortes(
     y, x,
     m = 2, totalMCMCIter = 4, mcmcBurnIn = 1,
-    cat.onehot = FALSE, eskinWeight = c(0.5, 3),
+    catOnehot = FALSE, eskinWeight = c(0.5, 3),
     showProgress = FALSE
   )
   expect_equal(fit$eskin$columns, c("b", "a"))
@@ -589,7 +589,7 @@ test_that("AddiVortes stores training Eskin level counts and weights", {
   fit_default <- AddiVortes(
     y, x,
     m = 2, totalMCMCIter = 4, mcmcBurnIn = 1,
-    cat.onehot = FALSE, showProgress = FALSE
+    catOnehot = FALSE, showProgress = FALSE
   )
   expect_equal(fit_default$eskin$weight, c(1, 1))
 
@@ -600,7 +600,7 @@ test_that("AddiVortes stores training Eskin level counts and weights", {
   fit_partial <- AddiVortes(
     rnorm(n), x_partial,
     m = 2, totalMCMCIter = 4, mcmcBurnIn = 1,
-    cat.onehot = FALSE, showProgress = FALSE
+    catOnehot = FALSE, showProgress = FALSE
   )
   expect_equal(fit_partial$eskin$ncat, 2L)
   expect_equal(fit_partial$eskin$columns, "grp")
@@ -613,7 +613,7 @@ test_that("eskinWeight rejects non-positive values and the wrong length", {
     AddiVortes(
       y, x,
       m = 2, totalMCMCIter = 2, mcmcBurnIn = 0,
-      cat.onehot = FALSE, eskinWeight = 0, showProgress = FALSE
+      catOnehot = FALSE, eskinWeight = 0, showProgress = FALSE
     ),
     "positive finite"
   )
@@ -621,7 +621,7 @@ test_that("eskinWeight rejects non-positive values and the wrong length", {
     AddiVortes(
       y, x,
       m = 2, totalMCMCIter = 2, mcmcBurnIn = 0,
-      cat.onehot = FALSE, eskinWeight = -1, showProgress = FALSE
+      catOnehot = FALSE, eskinWeight = -1, showProgress = FALSE
     ),
     "positive finite"
   )
@@ -629,7 +629,7 @@ test_that("eskinWeight rejects non-positive values and the wrong length", {
     AddiVortes(
       y, x,
       m = 2, totalMCMCIter = 2, mcmcBurnIn = 0,
-      cat.onehot = FALSE, eskinWeight = NA_real_, showProgress = FALSE
+      catOnehot = FALSE, eskinWeight = NA_real_, showProgress = FALSE
     ),
     "positive finite"
   )
@@ -637,7 +637,7 @@ test_that("eskinWeight rejects non-positive values and the wrong length", {
     AddiVortes(
       y, x,
       m = 2, totalMCMCIter = 2, mcmcBurnIn = 0,
-      cat.onehot = FALSE, eskinWeight = c(1, 2), showProgress = FALSE
+      catOnehot = FALSE, eskinWeight = c(1, 2), showProgress = FALSE
     ),
     "one value per categorical column"
   )
@@ -693,12 +693,12 @@ test_that("an explicit Eskin weight of 1 matches the default", {
   fit_default <- withr::with_seed(11, AddiVortes(
     y, x,
     m = 3, totalMCMCIter = 12, mcmcBurnIn = 4,
-    cat.onehot = FALSE, showProgress = FALSE
+    catOnehot = FALSE, showProgress = FALSE
   ))
   fit_one <- withr::with_seed(11, AddiVortes(
     y, x,
     m = 3, totalMCMCIter = 12, mcmcBurnIn = 4,
-    cat.onehot = FALSE, eskinWeight = 1, showProgress = FALSE
+    catOnehot = FALSE, eskinWeight = 1, showProgress = FALSE
   ))
   expect_identical(fit_default$posteriorTess, fit_one$posteriorTess)
   expect_identical(fit_default$posteriorDim, fit_one$posteriorDim)
@@ -718,7 +718,7 @@ test_that("classification predict reuses the stored Eskin specification", {
   fit <- AddiVortes(
     y, x,
     m = 2, totalMCMCIter = 8, mcmcBurnIn = 2,
-    cat.onehot = FALSE, showProgress = FALSE
+    catOnehot = FALSE, showProgress = FALSE
   )
   expect_equal(fit$eskin$ncat, 2L)
   expect_equal(fit$eskin$weight, 1)

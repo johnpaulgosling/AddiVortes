@@ -1,5 +1,21 @@
 # AddiVortes News
 
+## AddiVortes 1.0.3
+
+* The two-dimensional spherical assignment fast path now uses
+  `cos(longitude difference)`, matching `spherical_distance()` and the general
+  metric path. The previous angle-addition identity disagreed in the last few
+  ULPs on some libms (notably glibc on Ubuntu) and could flip nearest-centre
+  ties. Near-tie resolution still falls back to the general metric, with a
+  slightly wider cosine tolerance.
+* The CRAN smoke test that scans Rd pages for Unicode minus (U+2212) falls back
+  to the source `man/` directory when the installed help database is missing,
+  so local/`load_all` checks on R >= 4.4 no longer fail with "installed help
+  ... is corrupt".
+* Renamed `cat.onehot` to `catOnehot`, and the `new_AddiVortes()` arguments
+  `metric_aug` / `member_aug` to `metricAug` / `memberAug`, matching the
+  package's camelCase argument style (`catScaling`, `eskinWeight`, and so on).
+
 ## AddiVortes 1.0.2
 
 * Fitting and prediction for a single two-coordinate spherical space use cached
