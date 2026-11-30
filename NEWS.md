@@ -1,7 +1,28 @@
 # AddiVortes News
 
+## AddiVortes 1.0.3
+
+* The two-dimensional spherical assignment fast path now uses
+  `cos(longitude difference)`, matching `spherical_distance()` and the general
+  metric path. The previous angle-addition identity disagreed in the last few
+  ULPs on some libms (notably glibc on Ubuntu) and could flip nearest-centre
+  ties. Near-tie resolution still falls back to the general metric, with a
+  slightly wider cosine tolerance.
+* The CRAN smoke test that scans Rd pages for Unicode minus (U+2212) falls back
+  to the source `man/` directory when the installed help database is missing,
+  so local/`load_all` checks on R >= 4.4 no longer fail with "installed help
+  ... is corrupt".
+* Renamed `cat.onehot` to `catOnehot`, and the `new_AddiVortes()` arguments
+  `metric_aug` / `member_aug` to `metricAug` / `memberAug`, matching the
+  package's camelCase argument style (`catScaling`, `eskinWeight`, and so on).
+
 ## AddiVortes 1.0.2
 
+* Fitting and prediction for a single two-coordinate spherical space use cached
+  trigonometric values and faster nearest-centre comparisons. Prediction also
+  reuses assignments when consecutive posterior draws share a tessellation.
+* Mixed Euclidean and one-dimensional circular models use a faster distance
+  kernel and reuse unchanged tessellation assignments during prediction.
 * `AddiVortes()` gains `eskinWeight` for Eskin distance
   (`cat.onehot = FALSE`). A mismatch on categorical column k contributes
   `w_k * 2 / d_k^2`, where `d_k` is the largest integer code of that column

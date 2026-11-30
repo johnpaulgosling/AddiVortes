@@ -21,7 +21,7 @@ AddiVortes(
   metric = "E",
   members = NULL,
   catScaling = 1,
-  cat.onehot = TRUE,
+  catOnehot = TRUE,
   eskinWeight = 1,
   showProgress = interactive()
 )
@@ -90,7 +90,7 @@ decrease below 1 to give them less weight. Binary indicator columns are named
 \code{"B"}, \code{"C"} produces columns \code{grp_B} and \code{grp_C}, with
 \code{"A"} as the reference level).}
 
-\item{cat.onehot}{Should categorical covariates be one-hot encoded? Default
+\item{catOnehot}{Should categorical covariates be one-hot encoded? Default
 \code{TRUE}. When \code{TRUE}, each categorical covariate with \emph{d} levels is expanded
 to \emph{d} - 1 binary indicators and distances are Euclidean (weighted by
 \code{catScaling}). When \code{FALSE}, categories are kept as a single
@@ -101,7 +101,7 @@ with squared cost \eqn{w \times 2 / d^2}{w * 2 / d^2} when levels differ and
 for a comparison and guidance on which to use.}
 
 \item{eskinWeight}{Positive weights for Eskin mismatches when
-\code{cat.onehot = FALSE}. A mismatch on categorical column \eqn{k}{k}
+\code{catOnehot = FALSE}. A mismatch on categorical column \eqn{k}{k}
 contributes \eqn{w_k \times 2 / d_k^2}{w_k * 2 / d_k^2}, where
 \eqn{d_k}{d_k} is the largest integer code of that column in the training
 data. The default \code{1} keeps the unweighted Eskin cost
@@ -110,7 +110,7 @@ or one value per categorical column, in the order those columns appear in
 \code{x}. Setting \eqn{w_k = d_k^2 / 2}{w_k = d_k^2 / 2} makes every mismatch
 contribute 1, the same squared distance as one full-range Euclidean
 covariate, while the factor stays a single column. Non-positive values are
-an error. Ignored when \code{cat.onehot = TRUE}. The weights and training level
+an error. Ignored when \code{catOnehot = TRUE}. The weights and training level
 counts are stored on the fit and reused by \code{predict()}, so a test set that
 omits a training level cannot change \eqn{d_k}{d_k} or \eqn{w_k}{w_k}.}
 
@@ -121,7 +121,7 @@ An AddiVortes object containing the posterior samples of the
 tessellations, dimensions and predictions, plus per-iteration trace
 statistics used by \code{traceplots()}. Classification fits also store \code{task},
 \code{classLevels}, \code{nLatents} and in-sample accuracy. Eskin fits
-(\code{cat.onehot = FALSE} with categorical columns) store \code{eskin}, a list of
+(\code{catOnehot = FALSE} with categorical columns) store \code{eskin}, a list of
 the training level counts and the \code{eskinWeight} values used by \code{predict()}.
 }
 \description{
@@ -134,10 +134,10 @@ chosen automatically from \code{y}.
 
 The function can handle multiple types of covariates, including continuous,
 spherical and categorical. Categorical covariates are automatically detected.
-By default (\code{cat.onehot = TRUE}) they are one-hot encoded, with the first
+By default (\code{catOnehot = TRUE}) they are one-hot encoded, with the first
 level of each categorical variable used as the reference category; the
 \code{catScaling} parameter then controls the weight of categorical differences in
-distance calculations. Setting \code{cat.onehot = FALSE} instead keeps each
+distance calculations. Setting \code{catOnehot = FALSE} instead keeps each
 categorical covariate as a single integer-coded column and uses Eskin
 distance (Eskin et al., 2002). For spherical covariates, the function assumes
 that the final spherical dimension corresponds to the polar angle, which has

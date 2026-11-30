@@ -41,7 +41,23 @@ test_that("binary classification smoke fit returns probabilities", {
 })
 
 test_that("Rd help pages do not contain Unicode minus U+2212", {
-  db <- tools::Rd_db("AddiVortes")
+  # Installed help/.rdx is missing under pkgload::load_all() and some incomplete
+  # installs. R >= 4.4 then errors with "installed help ... is corrupt"; older R
+  # returns an empty list. Fall back to the source man/ directory either way.
+  pkg_path <- tryCatch(find.package("AddiVortes"), error = function(e) NULL)
+  db <- NULL
+  if (!is.null(pkg_path) &&
+      file.exists(file.path(pkg_path, "help", "AddiVortes.rdx"))) {
+    db <- tools::Rd_db("AddiVortes")
+  }
+  if (is.null(db) || length(db) == 0L) {
+    src <- testthat::test_path("..", "..")
+    skip_if_not(
+      dir.exists(file.path(src, "man")),
+      "AddiVortes Rd help database is not available"
+    )
+    db <- tools::Rd_db(dir = src)
+  }
   expect_gt(length(db), 0)
   for (nm in names(db)) {
     txt <- paste(as.character(db[[nm]]), collapse = "\n")

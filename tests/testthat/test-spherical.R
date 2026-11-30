@@ -84,6 +84,177 @@ test_that("cellIndices remaps permuted active dimensions to global columns", {
   expect_equal(idx, brute)
 })
 
+test_that("two-dimensional spherical assignments match the general metric path", {
+  withr::local_seed(813)
+  query <- rbind(
+    c(0, pi), c(0, -pi), c(pi / 2, 0), c(-pi / 2, pi),
+    cbind(runif(100, -pi / 2, pi / 2), runif(100, -pi, pi))
+  )
+  centres <- rbind(
+    c(0, pi), c(0, -pi), c(pi / 2, 0), c(-pi / 2, pi),
+    cbind(runif(15, -pi / 2, pi / 2), runif(15, -pi, pi))
+  )
+  # Adding an inactive Euclidean column selects the general distance path.
+  general_query <- cbind(0, query)
+  general_centres <- cbind(0, centres)
+  for (active in list(integer(), 1L, 2L, c(1L, 2L), c(2L, 1L))) {
+    actual <- AddiVortes:::knnx_index(centres, query, active, 1L, 2L)
+    expected <- AddiVortes:::knnx_index(
+      general_centres, general_query, active + 1L, c(0L, 1L), c(1L, 2L)
+    )
+    expect_identical(actual, expected, info = paste("active:", paste(active, collapse = ",")))
+  }
+
+  query <- rbind(c(0.5, 1), c(-0.5, -1), c(0, pi))
+  centres <- rbind(
+    c(0.5, 1 + 1e-8), c(0.5, 1 - 1e-8),
+    c(-0.5, -1 + 1e-8), c(-0.5, -1 - 1e-8),
+    c(0, pi - 1e-8), c(0, -pi + 1e-8)
+  )
+  expect_identical(
+    AddiVortes:::knnx_index(centres, query, c(1L, 2L), 1L, 2L),
+    AddiVortes:::knnx_index(cbind(0, centres), cbind(0, query),
+                            c(2L, 3L), c(0L, 1L), c(1L, 2L))
+  )
+
+  query <- rbind(c(0.1, 1e16), c(-0.2, -1e16), c(0.1, 0.5))
+  centres <- rbind(c(0, -1e16), c(0.3, 1e16), c(-0.3, 2e16), c(0.1, 0.5))
+  expect_identical(
+    AddiVortes:::knnx_index(centres, query, c(1L, 2L), 1L, 2L),
+    AddiVortes:::knnx_index(cbind(0, centres), cbind(0, query),
+                            c(2L, 3L), c(0L, 1L), c(1L, 2L))
+  )
+})
+
+test_that("spherical near ties use the general metric's rounding", {
+  withr::local_seed(813)
+  query <- cbind(runif(1000, -pi / 2, pi / 2), runif(1000, -pi, pi))
+  for (offset in c(0, 1e-14, 1e-8)) {
+    centres <- rbind(c(0.1, pi - offset), c(0.1, -pi + offset))
+    for (order in list(1:2, 2:1)) {
+      ordered_centres <- centres[order, , drop = FALSE]
+      for (active in list(1L, 2L, c(1L, 2L), c(2L, 1L))) {
+        expect_identical(
+          AddiVortes:::knnx_index(ordered_centres, query, active, 1L, 2L),
+          AddiVortes:::knnx_index(
+            cbind(0, ordered_centres), cbind(0, query), active + 1L,
+            c(0L, 1L), c(1L, 2L)
+          ),
+          info = paste("offset:", offset, "order:", paste(order, collapse = ","),
+                       "active:", paste(active, collapse = ","))
+        )
+      }
+    }
+  }
+})
+
+test_that("spherical predictions reuse only unchanged tessellations", {
+  x <- rbind(c(0, -2), c(0.3, 0), c(-0.2, 2))
+  a <- matrix(c(-0.3, -1, 0.3, 1), ncol = 2, byrow = TRUE)
+  b <- matrix(c(0.2, -2, -0.2, 2), ncol = 2, byrow = TRUE)
+  single <- matrix(c(0, 0), nrow = 1)
+  tess <- list(
+    list(a, single), list(a, single), list(b, single), list(b, a[, 2:1])
+  )
+  dims <- list(
+    list(c(1L, 2L), c(1L, 2L)), list(c(1L, 2L), c(1L, 2L)),
+    list(c(1L, 2L), c(1L, 2L)), list(c(2L, 1L), c(2L, 1L))
+  )
+  values <- list(
+    list(c(1, 3), 0.5), list(c(4, 2), -0.5),
+    list(c(5, 6), 1), list(c(7, 8), c(-1, -2))
+  )
+  fit <- new_AddiVortes(
+    posteriorTess = tess, posteriorDim = dims, posteriorSigma = rep(1, 4),
+    posteriorPred = values, xCentres = c(0, 0), xRanges = c(1, 1),
+    yCentre = 0, yRange = 1, inSampleRmse = NA_real_, metric = "S",
+    members = c(1L, 1L),
+    metricAug = c(1L, 1L), memberAug = c(1L, 1L)
+  )
+  reference <- vapply(seq_along(tess), function(s) {
+    result <- numeric(nrow(x))
+    for (j in seq_along(tess[[s]])) {
+      idx <- AddiVortes:::cellIndices(
+        cbind(0, x), tess[[s]][[j]], dims[[s]][[j]] + 1L,
+        c(0L, 1L), c(1L, 2L)
+      )
+      result <- result + values[[s]][[j]][idx]
+    }
+    result
+  }, numeric(nrow(x)))
+  actual <- .Call("addi_vortes_predict_cpp", x, tess, dims, values,
+                  1L, 2L, FALSE, NULL, NULL)
+  expect_equal(actual, reference)
+  expect_equal(predict(fit, x, showProgress = FALSE), rowMeans(reference))
+})
+
+test_that("mixed Euclidean and circular assignments match the general metric path", {
+  withr::local_seed(217)
+  query <- rbind(
+    c(0, 0, 0, pi), c(0, 0, 0, -pi), c(0, 0, 0, 0),
+    cbind(matrix(runif(300, -1, 1), ncol = 3), runif(100, -10 * pi, 10 * pi))
+  )
+  centres <- rbind(
+    c(0, 0, 0, pi), c(0, 0, 0, -pi), c(0, 0, 0, 0),
+    cbind(matrix(runif(45, -1, 1), ncol = 3), runif(15, -10 * pi, 10 * pi))
+  )
+  for (active in list(integer(), 1L, 4L, c(1L, 4L), c(4L, 3L, 1L, 2L))) {
+    actual <- AddiVortes:::knnx_index(centres, query, active, c(0L, 1L), c(3L, 1L))
+    expected <- AddiVortes:::knnx_index(
+      cbind(centres, 0), cbind(query, 0), active,
+      c(0L, 1L, 0L), c(3L, 1L, 1L)
+    )
+    expect_identical(actual, expected, info = paste("active:", paste(active, collapse = ",")))
+  }
+
+  query <- rbind(query[1, ], c(NA_real_, 0, 0, 0), c(Inf, 0, 0, 0),
+                 c(0, 0, 0, NaN))
+  for (active in list(1L, 4L, c(1L, 4L))) {
+    expect_identical(
+      AddiVortes:::knnx_index(centres, query, active, c(0L, 1L), c(3L, 1L)),
+      AddiVortes:::knnx_index(cbind(centres, 0), cbind(query, 0), active,
+                             c(0L, 1L, 0L), c(3L, 1L, 1L))
+    )
+  }
+  expect_length(AddiVortes:::knnx_index(centres, query[0, ], 4L,
+                                        c(0L, 1L), c(3L, 1L)), 0L)
+})
+
+test_that("mixed circular predictions reuse only unchanged tessellations", {
+  x <- rbind(c(0, 0, 0, -pi), c(0.3, 0.1, -0.5, 0),
+             c(-0.2, 0.5, 0, pi))
+  a <- rbind(c(-0.3, 0, 0.2, -1), c(0.3, 0.1, -0.2, 1))
+  b <- matrix(c(-2, 2), ncol = 1)
+  c <- rbind(c(-0.1, -2), c(0.2, 2))
+  changed <- c + 0.3
+  permuted <- a[, c(4, 1, 2, 3)]
+  tess <- list(list(a, b), list(a, b), list(a, c), list(permuted, c),
+               list(permuted, changed), list(permuted, changed))
+  dims <- list(
+    list(1:4, 4L), list(1:4, 4L), list(1:4, c(1L, 4L)),
+    list(c(4L, 1L, 2L, 3L), c(1L, 4L)),
+    list(c(4L, 1L, 2L, 3L), c(1L, 4L)),
+    list(c(4L, 1L, 2L, 3L), c(4L, 1L))
+  )
+  values <- list(
+    list(c(1, 3), c(2, 4)), list(c(4, 2), c(-1, 0.5)),
+    list(c(5, 6), c(1, 3)), list(c(7, 8), c(-1, -2)),
+    list(c(1, 2), c(3, 4)), list(c(-1, -2), c(5, 6))
+  )
+  reference <- vapply(seq_along(tess), function(s) {
+    result <- numeric(nrow(x))
+    for (j in seq_along(tess[[s]])) {
+      idx <- AddiVortes:::cellIndices(cbind(x, 0), tess[[s]][[j]], dims[[s]][[j]],
+                                      c(0L, 1L, 0L), c(3L, 1L, 1L))
+      result <- result + values[[s]][[j]][idx]
+    }
+    result
+  }, numeric(nrow(x)))
+  actual <- .Call("addi_vortes_predict_cpp", x, tess, dims, values,
+                  c(0L, 1L), c(3L, 1L), FALSE, NULL, NULL)
+  expect_identical(actual, reference)
+})
+
 test_that("in-sample and predicted values agree on the training data", {
   skip_on_cran()
 
@@ -109,6 +280,7 @@ test_that("in-sample and predicted values agree on the training data", {
   expect_lt(consistency(cbind(a = lat, b = lon), "E"), 1e-8)
   expect_lt(consistency(cbind(lat = lat, lon = lon), "S"), 1e-8)
   expect_lt(consistency(cbind(lon = lon, lat = lat), "S"), 1e-8)
+  expect_lt(consistency(cbind(e = lat, circle = lon), c("E", "S")), 1e-8)
   expect_lt(consistency(cbind(e = lat, lat = lat, lon = lon), c("E", "S", "S")), 1e-8)
   expect_lt(consistency(cbind(lat = lat, lon = lon, e = lon), c("S", "S", "E")), 1e-8)
 })

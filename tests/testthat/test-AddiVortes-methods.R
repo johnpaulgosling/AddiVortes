@@ -130,7 +130,7 @@ test_that("covariate summary helper reports counts and categorical encoding", {
   )
 })
 
-test_that("covariate summary helper reports Eskin distance when cat.onehot is FALSE", {
+test_that("covariate summary helper reports Eskin distance when catOnehot is FALSE", {
   x <- data.frame(
     cont = c(1, 2, 3),
     grp = factor(c("A", "B", "C"))
@@ -148,7 +148,7 @@ test_that("covariate summary helper reports Eskin distance when cat.onehot is FA
     c(
       "Covariate summary: 1 continuous, 1 categorical.",
       paste0(
-        "Categorical covariates use Eskin distance (cat.onehot = FALSE): ",
+        "Categorical covariates use Eskin distance (catOnehot = FALSE): ",
         "each stays as one integer-coded column, with mismatch cost w * 2/d^2 ",
         "(default w = 1). Set eskinWeight = d^2/2 so that every mismatch ",
         "contributes 1."

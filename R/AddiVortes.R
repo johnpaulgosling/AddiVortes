@@ -10,10 +10,10 @@
 #'
 #' The function can handle multiple types of covariates, including continuous,
 #' spherical and categorical. Categorical covariates are automatically detected.
-#' By default (`cat.onehot = TRUE`) they are one-hot encoded, with the first
+#' By default (`catOnehot = TRUE`) they are one-hot encoded, with the first
 #' level of each categorical variable used as the reference category; the
 #' `catScaling` parameter then controls the weight of categorical differences in
-#' distance calculations. Setting `cat.onehot = FALSE` instead keeps each
+#' distance calculations. Setting `catOnehot = FALSE` instead keeps each
 #' categorical covariate as a single integer-coded column and uses Eskin
 #' distance (Eskin et al., 2002). For spherical covariates, the function assumes
 #' that the final spherical dimension corresponds to the polar angle, which has
@@ -69,7 +69,7 @@
 #'   \code{<colname>_<level>} (e.g. a column \code{grp} with levels \code{"A"},
 #'   \code{"B"}, \code{"C"} produces columns \code{grp_B} and \code{grp_C}, with
 #'   \code{"A"} as the reference level).
-#' @param cat.onehot Should categorical covariates be one-hot encoded? Default
+#' @param catOnehot Should categorical covariates be one-hot encoded? Default
 #'   `TRUE`. When `TRUE`, each categorical covariate with *d* levels is expanded
 #'   to *d* - 1 binary indicators and distances are Euclidean (weighted by
 #'   \code{catScaling}). When `FALSE`, categories are kept as a single
@@ -79,7 +79,7 @@
 #'   \code{catScaling} is then ignored. See the categorical covariates vignette
 #'   for a comparison and guidance on which to use.
 #' @param eskinWeight Positive weights for Eskin mismatches when
-#'   `cat.onehot = FALSE`. A mismatch on categorical column \eqn{k}{k}
+#'   `catOnehot = FALSE`. A mismatch on categorical column \eqn{k}{k}
 #'   contributes \eqn{w_k \times 2 / d_k^2}{w_k * 2 / d_k^2}, where
 #'   \eqn{d_k}{d_k} is the largest integer code of that column in the training
 #'   data. The default `1` keeps the unweighted Eskin cost
@@ -88,7 +88,7 @@
 #'   `x`. Setting \eqn{w_k = d_k^2 / 2}{w_k = d_k^2 / 2} makes every mismatch
 #'   contribute 1, the same squared distance as one full-range Euclidean
 #'   covariate, while the factor stays a single column. Non-positive values are
-#'   an error. Ignored when `cat.onehot = TRUE`. The weights and training level
+#'   an error. Ignored when `catOnehot = TRUE`. The weights and training level
 #'   counts are stored on the fit and reused by `predict()`, so a test set that
 #'   omits a training level cannot change \eqn{d_k}{d_k} or \eqn{w_k}{w_k}.
 #' @param showProgress Logical; if TRUE, a progress bar is shown during fitting.
@@ -97,7 +97,7 @@
 #' tessellations, dimensions and predictions, plus per-iteration trace
 #' statistics used by `traceplots()`. Classification fits also store `task`,
 #' `classLevels`, `nLatents` and in-sample accuracy. Eskin fits
-#' (`cat.onehot = FALSE` with categorical columns) store `eskin`, a list of
+#' (`catOnehot = FALSE` with categorical columns) store `eskin`, a list of
 #' the training level counts and the `eskinWeight` values used by `predict()`.
 #'
 #' @references
@@ -176,7 +176,7 @@ AddiVortes <- function(y, x, m = 200,
                        metric = "E",
                        members = NULL,
                        catScaling = 1,
-                       cat.onehot = TRUE,
+                       catOnehot = TRUE,
                        eskinWeight = 1,
                        showProgress = interactive()) {
   # Force evaluation of Omega using the *original* x before categorical encoding
@@ -225,17 +225,17 @@ AddiVortes <- function(y, x, m = 200,
   old_members <- if(is.null(members)) NULL else as.integer(members)
 
   san_data <- covariateStructure_internal(x,
-                                          metric, members, cat.onehot)
+                                          metric, members, catOnehot)
   eskin <- resolveEskinSpec_internal(san_data$data, san_data$structure,
-                                     eskinWeight, cat.onehot)
+                                     eskinWeight, catOnehot)
   encResult <- encodeCategories_internal(san_data$data, catScaling = catScaling)
   catEncoding <- encResult$encoding
   covariateSummary <- formatCovariateSummary_internal(x,
                                                        metric,
                                                        catEncoding,
-                                                       cat.onehot,
+                                                       catOnehot,
                                                        eskin)
-  if (cat.onehot)
+  if (catOnehot)
     x <- encResult$encoded
   else
     x <- as.matrix(san_data$data)
@@ -278,7 +278,7 @@ AddiVortes <- function(y, x, m = 200,
   xScaled[, metric != 0] <- x[, metric != 0]
   # Binary columns from categorical encoding keep their {0, catScaling} values
   # rather than being further scaled, so they directly control distance weight
-  if (cat.onehot && !is.null(catEncoding)) {
+  if (catOnehot && !is.null(catEncoding)) {
     binaryCols <- catEncoding$encodedBinaryCols
     xScaled[, binaryCols] <- x[, binaryCols]
   }
@@ -341,7 +341,7 @@ AddiVortes <- function(y, x, m = 200,
   ## Initialization always produces single-dimension tessellations, so dim[[i]] is
   ## a scalar. Guard against any future multi-column initial states by iterating
   ## over all active dims.
-  if (cat.onehot && !is.null(catEncoding) && length(catEncoding$encodedBinaryCols) > 0) {
+  if (catOnehot && !is.null(catEncoding) && length(catEncoding$encodedBinaryCols) > 0) {
     binaryColsInit <- catEncoding$encodedBinaryCols
     cs <- catEncoding$catScaling
     for (i in seq_along(tess)) {
@@ -406,13 +406,13 @@ AddiVortes <- function(y, x, m = 200,
   init_pred <- lapply(pred, function(p_j) as.double(p_j))
   
   # Binary column indices for categorical clamping (NULL when not applicable)
-  binaryCols_r <- if (cat.onehot && !is.null(catEncoding) && 
+  binaryCols_r <- if (catOnehot && !is.null(catEncoding) && 
                       length(catEncoding$encodedBinaryCols) > 0) {
     as.integer(catEncoding$encodedBinaryCols)
   } else {
     NULL
   }
-  catScaling_r <- if (cat.onehot && !is.null(catEncoding)) catEncoding$catScaling else 0.0
+  catScaling_r <- if (catOnehot && !is.null(catEncoding)) catEncoding$catScaling else 0.0
   
   # Progress message
   if (showProgress) {
@@ -502,7 +502,7 @@ AddiVortes <- function(y, x, m = 200,
   }
 
   # Create and return the AddiVortes object
-  if (cat.onehot)
+  if (catOnehot)
     this_enc <- catEncoding
   else
     this_enc <- NULL
@@ -518,8 +518,8 @@ AddiVortes <- function(y, x, m = 200,
     inSampleRmse = inSampleRmse,
     metric = old_metric,
     members = old_members,
-    metric_aug = metric,
-    member_aug = members,
+    metricAug = metric,
+    memberAug = members,
     catEncoding = this_enc,
     eskin = eskin,
     traceStats = traceStats,
@@ -570,18 +570,18 @@ countCovariateTypes_internal <- function(x, metric) {
 #' Training Eskin level counts and per-column weights.
 #'
 #' @param data Processed covariate data. Categorical columns are integer codes
-#'   when \code{cat.onehot} is \code{FALSE}.
+#'   when \code{catOnehot} is \code{FALSE}.
 #' @param structure Character vector of \code{"E"}, \code{"S"}, \code{"C"}.
 #' @param eskinWeight User weight. Length 1, or one value per categorical column
 #'   in the order those columns appear in the supplied covariates.
-#' @param cat.onehot When \code{TRUE}, the weight is ignored.
+#' @param catOnehot When \code{TRUE}, the weight is ignored.
 #' @return \code{NULL}, or a list with \code{columns}, \code{ncat} and
 #'   \code{weight}. \code{ncat} is the largest integer code in each training
 #'   categorical column.
 #' @keywords internal
 #' @noRd
-resolveEskinSpec_internal <- function(data, structure, eskinWeight, cat.onehot) {
-  if (isTRUE(cat.onehot)) {
+resolveEskinSpec_internal <- function(data, structure, eskinWeight, catOnehot) {
+  if (isTRUE(catOnehot)) {
     return(NULL)
   }
   if (!is.numeric(eskinWeight) || length(eskinWeight) == 0 ||
@@ -633,7 +633,7 @@ resolveEskinSpec_internal <- function(data, structure, eskinWeight, cat.onehot) 
 #' @noRd
 formatEskinSummaryLine_internal <- function(eskin = NULL) {
   line <- paste0(
-    "Categorical covariates use Eskin distance (cat.onehot = FALSE): ",
+    "Categorical covariates use Eskin distance (catOnehot = FALSE): ",
     "each stays as one integer-coded column, with mismatch cost w * 2/d^2 ",
     "(default w = 1). Set eskinWeight = d^2/2 so that every mismatch ",
     "contributes 1."
