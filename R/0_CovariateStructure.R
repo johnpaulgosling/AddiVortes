@@ -13,7 +13,7 @@
 #' form for later use.
 #'
 #' If membership is not provided, it is inferred from the structure vector (often
-#' passed as `metric` in AddiVortes). If the argument `one.hot` is `TRUE`, then
+#' passed as `metric` in AddiVortes). If the argument `oneHot` is `TRUE`, then
 #' the categorical coordinates will be one-hot encoded and so the structure and
 #' membership vectors are augmented for later use, with each categorical covariate
 #' having (n-1) membership and structure elements, where n is the number of levels.
@@ -23,7 +23,7 @@
 #' and "C" for Euclidean, Spherical, and Categorical respectively.
 #' @param membership The specific membership groups, as integers; if `NULL`, the
 #' membership is inferred from the structure vector.
-#' @param one.hot Boolean: are the categorical covariates to be one-hot encoded?
+#' @param oneHot Boolean: are the categorical covariates to be one-hot encoded?
 #'
 #' @return A list consisting of:
 #'   \item{data}{The (potentially reordered) covariate data.frame.}
@@ -33,7 +33,7 @@
 #'
 #' @keywords internal
 #' @noRd
-covariateStructure_internal <- function(data, structure, membership = NULL, one.hot = TRUE) {
+covariateStructure_internal <- function(data, structure, membership = NULL, oneHot = TRUE) {
   ## If membership is not provided, it's inferred from the structure
   if (is.null(membership)) {
     membership <- numeric(length(structure))
@@ -97,7 +97,7 @@ covariateStructure_internal <- function(data, structure, membership = NULL, one.
         }
         reduced_data[, i] <- as.factor(reduced_data[, i])
       }
-      if (!one.hot) reduced_data[, i] <- as.numeric(reduced_data[, i])
+      if (!oneHot) reduced_data[, i] <- as.numeric(reduced_data[, i])
     }
   }
 
@@ -138,7 +138,7 @@ covariateStructure_internal <- function(data, structure, membership = NULL, one.
   membership <- membership[m_order]
   ## If categoricals are going to be one-hot-encoded, then want to pre-emptively
   # expand the structure and membership
-  if (one.hot && any(structure == "C")) {
+  if (oneHot && any(structure == "C")) {
     n_onehot <- sum(sapply(
       seq_along(reduced_data)[structure == "C"],
       function(i) length(levels(reduced_data[, i])) - 1

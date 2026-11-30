@@ -215,7 +215,7 @@ test_that("covariateStructure assigns distinct membership for auto-detected cate
   )
 
   san <- AddiVortes:::covariateStructure_internal(
-    x, structure = rep("E", 4), membership = NULL, one.hot = FALSE
+    x, structure = rep("E", 4), membership = NULL, oneHot = FALSE
   )
 
   expect_equal(san$structure, c("E", "E", "C", "C"))

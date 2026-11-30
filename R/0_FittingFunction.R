@@ -4,9 +4,9 @@
 #' squared hat and the inverse gamma function.
 #'
 #' @param lambda The lambda value.
-#' @param q The q value.
-#' @param nu The nu value.
-#' @param SigmaSquaredHat The sigma squared hat value.
+#' @param sigmaQuantile The residual-variance prior quantile.
+#' @param sigmaDf The residual-variance prior degrees of freedom.
+#' @param sigmaSquaredHat The sigma squared hat value.
 #'
 #' @return The squared difference between sigma squared hat and the inverse
 #' gamma function.
@@ -15,14 +15,14 @@
 #' @noRd
 #'
 fittingFunction <- function(lambda,
-                            q,
-                            nu,
-                            SigmaSquaredHat) {
+                            sigmaQuantile,
+                            sigmaDf,
+                            sigmaSquaredHat) {
   inv_gamma_q <- 1 / stats::qgamma(
-    q,
-    shape = nu / 2,
-    rate = nu * lambda / 2,
+    sigmaQuantile,
+    shape = sigmaDf / 2,
+    rate = sigmaDf * lambda / 2,
     lower.tail = FALSE
   )
-  return((SigmaSquaredHat - inv_gamma_q)^2)
+  return((sigmaSquaredHat - inv_gamma_q)^2)
 }

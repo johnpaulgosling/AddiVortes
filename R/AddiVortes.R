@@ -37,21 +37,27 @@
 #'   \eqn{K-1}{K-1} latents for \eqn{K}{K} classes).
 #' @param totalMCMCIter The number of MCMC iterations. Default `2000`.
 #' @param mcmcBurnIn The number of burn-in iterations. Default `500`.
-#' @param nu The degrees of freedom for the inverse-gamma prior on the residual
-#'   variance. Ignored for classification, where the latent residual variance is
-#'   fixed at 1.
-#' @param q The quantile used to set the inverse-gamma prior on the residual
-#'   variance. Ignored for classification.
-#' @param k Prior scale for tessellation output values. For regression,
+#' @param sigmaDf Degrees of freedom (\eqn{\nu}{nu} in Stone and Gosling, 2025)
+#'   for the inverse-gamma prior on the residual variance. Ignored for
+#'   classification, where the latent residual variance is fixed at 1.
+#' @param sigmaQuantile Quantile (\eqn{q}{q} in the paper) used to calibrate the
+#'   inverse-gamma prior on the residual variance. Ignored for classification.
+#' @param meanScale Prior scale (\eqn{k}{k} in the paper) for tessellation cell
+#'   means. For regression,
 #'   \eqn{\sigma_\mu = 0.5/(k\sqrt{m})}{sigma_mu = 0.5/(k sqrt(m))} on the scaled
 #'   response. For classification,
 #'   \eqn{\sigma_\mu = 3/(k\sqrt{m})}{sigma_mu = 3/(k sqrt(m))} on the latent
-#'   probit scale.
-#' @param sd The standard deviation used in centre proposals.
-#' @param Omega Omega/(number of covariates) is the prior probability of
-#'   adding a dimension.
-#' @param LambdaRate The rate of the Poisson distribution for the number of centres.
-#' @param InitialSigma The method used to calculate the initial residual
+#'   probit scale. Larger values shrink cell means more strongly towards zero.
+#' @param centreProposalSd Standard deviation used in Euclidean centre-move
+#'   proposals. For non-Euclidean covariates the proposal scale is derived from
+#'   the covariate range instead.
+#' @param expectedDims Prior expected number of active dimensions
+#'   (\eqn{\Omega}{Omega} in the paper). The prior probability of adding a
+#'   dimension is \eqn{\Omega / p}{expectedDims / p}, where \eqn{p}{p} is the
+#'   number of covariates.
+#' @param centreRate Poisson rate (\eqn{\lambda}{lambda} in the paper) for the
+#'   number of centres in each tessellation.
+#' @param initialSigma The method used to calculate the initial residual
 #'   variance for regression (`"Linear"` or `"Naive"`). Ignored for
 #'   classification.
 #' @param thinning The thinning rate.
@@ -167,11 +173,11 @@
 AddiVortes <- function(y, x, m = 200,
                        totalMCMCIter = 2000,
                        mcmcBurnIn = 500,
-                       nu = 6, q = 0.85,
-                       k = 3, sd = 0.8,
-                       Omega = min(3, ncol(x)),
-                       LambdaRate = 5,
-                       InitialSigma = "Linear",
+                       sigmaDf = 6, sigmaQuantile = 0.85,
+                       meanScale = 3, centreProposalSd = 0.8,
+                       expectedDims = min(3, ncol(x)),
+                       centreRate = 5,
+                       initialSigma = "Linear",
                        thinning = 1,
                        metric = "E",
                        members = NULL,
@@ -179,11 +185,12 @@ AddiVortes <- function(y, x, m = 200,
                        catOnehot = TRUE,
                        eskinWeight = 1,
                        showProgress = interactive()) {
-  # Force evaluation of Omega using the *original* x before categorical encoding
-  # replaces x with the encoded matrix. Without this, R's lazy evaluation would
-  # use ncol() of the encoded matrix, potentially making Omega = NumCovariates
-  # and causing prob = 1 in the dimension acceptance ratio (which produces 0/0 = NaN).
-  force(Omega)
+  # Force evaluation of expectedDims using the *original* x before categorical
+  # encoding replaces x with the encoded matrix. Without this, R's lazy
+  # evaluation would use ncol() of the encoded matrix, potentially making
+  # expectedDims = NumCovariates and causing prob = 1 in the dimension
+  # acceptance ratio (which produces 0/0 = NaN).
+  force(expectedDims)
   ### Pre-processing data
 
   if (NROW(x) != length(y)) {
@@ -285,11 +292,13 @@ AddiVortes <- function(y, x, m = 200,
   mus <- rep(0, ncol(x))
   mus[metric != 0] <- xCentres[metric != 0]
   
-  #### Handling NULL sigma choice and ensuring it's vectorised
-  sd <- sapply(xRanges,
-               function(r) uniroot(function(x) 
-                 qnorm(0.75, 0, x) - r / 2, c(0, r))$root)
-  sd[metric == 0] <- 0.8
+  #### Proposal scales for centre moves ----------------------------------------
+  # Non-Euclidean covariates use a scale derived from the covariate range.
+  # Euclidean covariates use the user-supplied centreProposalSd.
+  proposalSd <- sapply(xRanges,
+                       function(r) uniroot(function(x)
+                         qnorm(0.75, 0, x) - r / 2, c(0, r))$root)
+  proposalSd[metric == 0] <- centreProposalSd
   
   #### Check dimensions --------------------------------------------------------
   n <- length(y)
@@ -303,9 +312,9 @@ AddiVortes <- function(y, x, m = 200,
     )
   }
   
-  if (Omega > p) {
+  if (expectedDims > p) {
     message(
-      "Note: Omega (", Omega, ") exceeds number of covariates (", p, "). ",
+      "Note: expectedDims (", expectedDims, ") exceeds number of covariates (", p, "). ",
       "The dimension inclusion probability will be clamped to 100%."
     )
   }
@@ -321,7 +330,7 @@ AddiVortes <- function(y, x, m = 200,
     list(sample(seq_len(ncol(x)), 1))
   })
   tess <- sapply(seq_len(mTotal), function(ignoredIndex) {
-    list(matrix(rnorm(1, 0, sd)))
+    list(matrix(rnorm(1, 0, proposalSd[1])))
   })
   ## Make sure that tessellation proposals are within the region, if periodic
   if (!is.null(sphere_ranges)) {
@@ -365,20 +374,20 @@ AddiVortes <- function(y, x, m = 200,
   # The variance that captures variability around the mean of the scaled y
   # values (regression) or the latent probit scale (classification).
   if (isClassification) {
-    SigmaSquaredMu <- (3 / (k * sqrt(m)))^2
+    SigmaSquaredMu <- (3 / (meanScale * sqrt(m)))^2
     lambda <- 1
   } else {
-    SigmaSquaredMu <- (0.5 / (k * sqrt(m)))^2
+    SigmaSquaredMu <- (0.5 / (meanScale * sqrt(m)))^2
 
     # Finding lambda
-    if (InitialSigma == "Naive") {
+    if (initialSigma == "Naive") {
       # Usually used if p is greater then n. Uses std dev of y to predict sigma.
-      SigmaSquaredHat <- var(yScaled)
+      sigmaSquaredHat <- var(yScaled)
     } else {
       # Default method using residual standard deviation from a least-squared linear
       # regression of y, to predict sigma.
       multiLinear <- lm(yScaled ~ xScaled)
-      SigmaSquaredHat <- sum(multiLinear$residuals^2) /
+      sigmaSquaredHat <- sum(multiLinear$residuals^2) /
         (length(yScaled) - length(xScaled[1, ]) - 1)
     }
     lambda <- optim(
@@ -387,8 +396,8 @@ AddiVortes <- function(y, x, m = 200,
       method = "Brent",
       lower = 0.001,
       upper = 100,
-      q = q, nu = nu,
-      SigmaSquaredHat = SigmaSquaredHat
+      sigmaQuantile = sigmaQuantile, sigmaDf = sigmaDf,
+      sigmaSquaredHat = sigmaSquaredHat
     )$par
   }
   
@@ -458,12 +467,12 @@ AddiVortes <- function(y, x, m = 200,
     as.integer(totalMCMCIter),
     as.integer(mcmcBurnIn),
     as.integer(thinning),
-    as.double(nu),
+    as.double(sigmaDf),
     as.double(lambda),
     as.double(SigmaSquaredMu),
-    as.double(Omega),
-    as.double(LambdaRate),
-    as.double(sd),
+    as.double(expectedDims),
+    as.double(centreRate),
+    as.double(proposalSd),
     as.double(mus),
     init_tess,
     init_dim,

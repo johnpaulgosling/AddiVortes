@@ -72,8 +72,8 @@ new_AddiVortes <- function(posteriorTess, posteriorDim,
       inSampleRmse = inSampleRmse,
       metric = metric,
       members = members,
-      metric_red = metric_type,
-      member_red = member_length,
+      metricRed = metric_type,
+      memberRed = member_length,
       catEncoding = catEncoding,
       eskin = eskin,
       traceStats = traceStats,
@@ -449,7 +449,7 @@ predict.AddiVortes <- function(object, newdata,
     if (ncol(newdata) != length(object$xCentres)) {
       stop("Number of columns in `newdata` does not match the original training data.")
     }
-    san_data <- covariateStructure_internal(newdata, object$metric, object$members, one.hot = FALSE)
+    san_data <- covariateStructure_internal(newdata, object$metric, object$members, oneHot = FALSE)
     newdata <- as.matrix(san_data$data)
   }
 
@@ -487,7 +487,7 @@ predict.AddiVortes <- function(object, newdata,
   # move Euclidean covariates ahead of spherical ones). The per-column augmented
   # metric is recovered from the reduced representation used for distances, which
   # is already aligned to the reordered columns.
-  metricAug <- rep(object$metric_red, object$member_red)
+  metricAug <- rep(object$metricRed, object$memberRed)
   xNewScaled[, metricAug != 0] <- newdata[, metricAug != 0]
   # Binary columns from categorical encoding are kept at their encoded values
   # (0 or catScaling) rather than being further scaled
@@ -523,8 +523,8 @@ predict.AddiVortes <- function(object, newdata,
     posteriorTessSamples,
     posteriorDimSamples,
     posteriorPredSamples,
-    as.integer(object$metric_red),
-    as.integer(object$member_red),
+    as.integer(object$metricRed),
+    as.integer(object$memberRed),
     as.logical(showProgress),
     eskin_args$ncat,
     eskin_args$weight
