@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AddiVortes</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -232,18 +232,18 @@ probability.</p>
 </h2>
 <p>On the latent probit scale the residual variance is fixed at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sigma = 1</annotation></semantics></math>,
-so <code>nu</code>, <code>q</code> and <code>InitialSigma</code> are
-ignored. Cell means use</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>μ</mi></msub><mo>=</mo><mfrac><mn>3</mn><mrow><mi>k</mi><msqrt><mi>m</mi></msqrt></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
-\sigma_\mu = \frac{3}{k\sqrt{m}},
+so <code>sigmaDf</code>, <code>sigmaQuantile</code> and
+<code>initialSigma</code> are ignored. Cell means use</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>μ</mi></msub><mo>=</mo><mfrac><mn>3</mn><mrow><mtext mathvariant="monospace">𝚖𝚎𝚊𝚗𝚂𝚌𝚊𝚕𝚎</mtext><msqrt><mi>m</mi></msqrt></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\sigma_\mu = \frac{3}{\texttt{meanScale}\sqrt{m}},
 </annotation></semantics></math></p>
 <p>which keeps
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x)</annotation></semantics></math>
 typically inside
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>3</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(-3, 3)</annotation></semantics></math>
 and shrinks class probabilities towards 0.5 (or towards equal class
-probabilities in the multinomial case). The default <code>k = 3</code>
-is a reasonable starting point.</p>
+probabilities in the multinomial case). The default
+<code>meanScale = 3</code> is a reasonable starting point.</p>
 <p>The response itself is not scaled. Covariates are still centred and
 scaled exactly as in regression.</p>
 <p>For further details of the binary model see Stone, Ogundimu and

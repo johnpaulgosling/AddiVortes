@@ -59,13 +59,13 @@ results <- AddiVortes(
   m = 200,
   totalMCMCIter = 2000,
   mcmcBurnIn = 500,
-  nu = 6,
-  q = 0.85,
-  k = 3,
-  sd = 0.8,
-  Omega = 3,
-  LambdaRate = 25,
-  InitialSigma = "Linear",
+  sigmaDf = 6,
+  sigmaQuantile = 0.85,
+  meanScale = 3,
+  centreProposalSd = 0.8,
+  expectedDims = 3,
+  centreRate = 25,
+  initialSigma = "Linear",
   showProgress = FALSE
 )
 ```

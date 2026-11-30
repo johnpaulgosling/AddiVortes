@@ -31,13 +31,13 @@ AddiVortes(
   m = 200,
   totalMCMCIter = 2000,
   mcmcBurnIn = 500,
-  nu = 6,
-  q = 0.85,
-  k = 3,
-  sd = 0.8,
-  Omega = min(3, ncol(x)),
-  LambdaRate = 5,
-  InitialSigma = "Linear",
+  sigmaDf = 6,
+  sigmaQuantile = 0.85,
+  meanScale = 3,
+  centreProposalSd = 0.8,
+  expectedDims = min(3, ncol(x)),
+  centreRate = 5,
+  initialSigma = "Linear",
   thinning = 1,
   metric = "E",
   members = NULL,
@@ -81,38 +81,43 @@ AddiVortes(
 
   The number of burn-in iterations. Default `500`.
 
-- nu:
+- sigmaDf:
 
-  The degrees of freedom for the inverse-gamma prior on the residual
-  variance. Ignored for classification, where the latent residual
-  variance is fixed at 1.
+  Degrees of freedom (\\\nu\\ in Stone and Gosling, 2025) for the
+  inverse-gamma prior on the residual variance. Ignored for
+  classification, where the latent residual variance is fixed at 1.
 
-- q:
+- sigmaQuantile:
 
-  The quantile used to set the inverse-gamma prior on the residual
-  variance. Ignored for classification.
+  Quantile (\\q\\ in the paper) used to calibrate the inverse-gamma
+  prior on the residual variance. Ignored for classification.
 
-- k:
+- meanScale:
 
-  Prior scale for tessellation output values. For regression,
-  \\\sigma\_\mu = 0.5/(k\sqrt{m})\\ on the scaled response. For
-  classification, \\\sigma\_\mu = 3/(k\sqrt{m})\\ on the latent probit
-  scale.
+  Prior scale (\\k\\ in the paper) for tessellation cell means. For
+  regression, \\\sigma\_\mu = 0.5/(k\sqrt{m})\\ on the scaled response.
+  For classification, \\\sigma\_\mu = 3/(k\sqrt{m})\\ on the latent
+  probit scale. Larger values shrink cell means more strongly towards
+  zero.
 
-- sd:
+- centreProposalSd:
 
-  The standard deviation used in centre proposals.
+  Standard deviation used in Euclidean centre-move proposals. For
+  non-Euclidean covariates the proposal scale is derived from the
+  covariate range instead.
 
-- Omega:
+- expectedDims:
 
-  Omega/(number of covariates) is the prior probability of adding a
-  dimension.
+  Prior expected number of active dimensions (\\\Omega\\ in the paper).
+  The prior probability of adding a dimension is \\\Omega / p\\, where
+  \\p\\ is the number of covariates.
 
-- LambdaRate:
+- centreRate:
 
-  The rate of the Poisson distribution for the number of centres.
+  Poisson rate (\\\lambda\\ in the paper) for the number of centres in
+  each tessellation.
 
-- InitialSigma:
+- initialSigma:
 
   The method used to calculate the initial residual variance for
   regression (`"Linear"` or `"Naive"`). Ignored for classification.

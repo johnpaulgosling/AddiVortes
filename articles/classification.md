@@ -173,16 +173,17 @@ table(predicted = cls3, observed = y3)
 ## Notes on the classification prior
 
 On the latent probit scale the residual variance is fixed at
-$`\sigma = 1`$, so `nu`, `q` and `InitialSigma` are ignored. Cell means
-use
+$`\sigma = 1`$, so `sigmaDf`, `sigmaQuantile` and `initialSigma` are
+ignored. Cell means use
 
 ``` math
-\sigma_\mu = \frac{3}{k\sqrt{m}},
+\sigma_\mu = \frac{3}{\texttt{meanScale}\sqrt{m}},
 ```
 
 which keeps $`G(x)`$ typically inside $`(-3, 3)`$ and shrinks class
 probabilities towards 0.5 (or towards equal class probabilities in the
-multinomial case). The default `k = 3` is a reasonable starting point.
+multinomial case). The default `meanScale = 3` is a reasonable starting
+point.
 
 The response itself is not scaled. Covariates are still centred and
 scaled exactly as in regression.

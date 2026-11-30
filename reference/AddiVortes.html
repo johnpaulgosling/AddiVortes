@@ -43,7 +43,7 @@ using multiple spheres in covariate space."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AddiVortes</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,13 +106,13 @@ using multiple spheres in covariate space.</p>
 <span>  m <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  totalMCMCIter <span class="op">=</span> <span class="fl">2000</span>,</span>
 <span>  mcmcBurnIn <span class="op">=</span> <span class="fl">500</span>,</span>
-<span>  nu <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>  q <span class="op">=</span> <span class="fl">0.85</span>,</span>
-<span>  k <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  sd <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  Omega <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  LambdaRate <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  InitialSigma <span class="op">=</span> <span class="st">"Linear"</span>,</span>
+<span>  sigmaDf <span class="op">=</span> <span class="fl">6</span>,</span>
+<span>  sigmaQuantile <span class="op">=</span> <span class="fl">0.85</span>,</span>
+<span>  meanScale <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  centreProposalSd <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  expectedDims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  centreRate <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  initialSigma <span class="op">=</span> <span class="st">"Linear"</span>,</span>
 <span>  thinning <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  metric <span class="op">=</span> <span class="st">"E"</span>,</span>
 <span>  members <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -157,39 +157,45 @@ the number of tessellations <strong>per latent dimension</strong> (there are
 <dd><p>The number of burn-in iterations. Default <code>500</code>.</p></dd>
 
 
-<dt id="arg-nu">nu<a class="anchor" aria-label="anchor" href="#arg-nu"></a></dt>
-<dd><p>The degrees of freedom for the inverse-gamma prior on the residual
-variance. Ignored for classification, where the latent residual variance is
-fixed at 1.</p></dd>
+<dt id="arg-sigmadf">sigmaDf<a class="anchor" aria-label="anchor" href="#arg-sigmadf"></a></dt>
+<dd><p>Degrees of freedom (\(\nu\) in Stone and Gosling, 2025)
+for the inverse-gamma prior on the residual variance. Ignored for
+classification, where the latent residual variance is fixed at 1.</p></dd>
 
 
-<dt id="arg-q">q<a class="anchor" aria-label="anchor" href="#arg-q"></a></dt>
-<dd><p>The quantile used to set the inverse-gamma prior on the residual
-variance. Ignored for classification.</p></dd>
+<dt id="arg-sigmaquantile">sigmaQuantile<a class="anchor" aria-label="anchor" href="#arg-sigmaquantile"></a></dt>
+<dd><p>Quantile (\(q\) in the paper) used to calibrate the
+inverse-gamma prior on the residual variance. Ignored for classification.</p></dd>
 
 
-<dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
-<dd><p>Prior scale for tessellation output values. For regression,
+<dt id="arg-meanscale">meanScale<a class="anchor" aria-label="anchor" href="#arg-meanscale"></a></dt>
+<dd><p>Prior scale (\(k\) in the paper) for tessellation cell
+means. For regression,
 \(\sigma_\mu = 0.5/(k\sqrt{m})\) on the scaled
 response. For classification,
 \(\sigma_\mu = 3/(k\sqrt{m})\) on the latent
-probit scale.</p></dd>
+probit scale. Larger values shrink cell means more strongly towards zero.</p></dd>
 
 
-<dt id="arg-sd">sd<a class="anchor" aria-label="anchor" href="#arg-sd"></a></dt>
-<dd><p>The standard deviation used in centre proposals.</p></dd>
+<dt id="arg-centreproposalsd">centreProposalSd<a class="anchor" aria-label="anchor" href="#arg-centreproposalsd"></a></dt>
+<dd><p>Standard deviation used in Euclidean centre-move
+proposals. For non-Euclidean covariates the proposal scale is derived from
+the covariate range instead.</p></dd>
 
 
-<dt id="arg-omega">Omega<a class="anchor" aria-label="anchor" href="#arg-omega"></a></dt>
-<dd><p>Omega/(number of covariates) is the prior probability of
-adding a dimension.</p></dd>
+<dt id="arg-expecteddims">expectedDims<a class="anchor" aria-label="anchor" href="#arg-expecteddims"></a></dt>
+<dd><p>Prior expected number of active dimensions
+(\(\Omega\) in the paper). The prior probability of adding a
+dimension is \(\Omega / p\), where \(p\) is the
+number of covariates.</p></dd>
 
 
-<dt id="arg-lambdarate">LambdaRate<a class="anchor" aria-label="anchor" href="#arg-lambdarate"></a></dt>
-<dd><p>The rate of the Poisson distribution for the number of centres.</p></dd>
+<dt id="arg-centrerate">centreRate<a class="anchor" aria-label="anchor" href="#arg-centrerate"></a></dt>
+<dd><p>Poisson rate (\(\lambda\) in the paper) for the
+number of centres in each tessellation.</p></dd>
 
 
-<dt id="arg-initialsigma">InitialSigma<a class="anchor" aria-label="anchor" href="#arg-initialsigma"></a></dt>
+<dt id="arg-initialsigma">initialSigma<a class="anchor" aria-label="anchor" href="#arg-initialsigma"></a></dt>
 <dd><p>The method used to calculate the initial residual
 variance for regression (<code>"Linear"</code> or <code>"Naive"</code>). Ignored for
 classification.</p></dd>
