@@ -460,7 +460,217 @@ struct AssignScratch {
   std::vector<double> active;
   std::vector<double> synth;
   std::vector<int> dim0;
+  std::vector<int> circular_cols;
+  std::vector<int> circular_centre_cols;
+  bool circular_data_checked = false;
+  bool circular_data_finite = true;
+  std::vector<double> sphere_sin;
+  std::vector<double> sphere_cos;
+  std::vector<double> sphere_lon_sin;
+  std::vector<double> sphere_lon_cos;
+  std::vector<double> centre_sin;
+  std::vector<double> centre_cos;
+  std::vector<double> centre_lon_sin;
+  std::vector<double> centre_lon_cos;
 };
+
+static bool euclidean_circle_metric(int p, const std::vector<int>& metric,
+                                    const std::vector<int>& members) {
+  return p > 1 && metric.size() == 2 && members.size() == 2 &&
+    metric[0] == 0 && metric[1] == 1 &&
+    members[0] == p - 1 && members[1] == 1;
+}
+
+template<bool CircleActive>
+static void reassign_euclidean_circle(const double* x_row, int n, int p,
+                                      const double* centres, int nC,
+                                      int circle_col,
+                                      AssignmentDelta delta, int touched,
+                                      const AssignmentCache& prev,
+                                      AssignmentCache& out,
+                                      const AssignScratch& scratch) {
+  const bool full = delta == AssignmentDelta::FullRecompute ||
+    prev.assignment.size() != static_cast<size_t>(n) ||
+    prev.best_keys.size() != static_cast<size_t>(n);
+  out.assignment.resize(n);
+  out.best_keys.resize(n);
+  for (int obs = 0; obs < n; ++obs) {
+    const int incumbent = full ? 0 : prev.assignment[obs];
+    if (!full && delta == AssignmentDelta::CentreRemoved && incumbent != touched) {
+      out.assignment[obs] = incumbent > touched ? incumbent - 1 : incumbent;
+      out.best_keys[obs] = prev.best_keys[obs];
+      continue;
+    }
+
+    const bool scan_all = full ||
+      ((delta == AssignmentDelta::CentreMoved ||
+        delta == AssignmentDelta::CentreRemoved) && incumbent == touched);
+    const int first = scan_all ? 0 :
+      (delta == AssignmentDelta::CentreAdded ? nC - 1 : touched);
+    const int end = scan_all ? nC : first + 1;
+    double best = scan_all ? std::numeric_limits<double>::infinity() : prev.best_keys[obs];
+    int best_c = scan_all ? 0 : incumbent;
+    const double* row = x_row + static_cast<size_t>(obs) * p;
+    for (int c = first; c < end; ++c) {
+      double key = 0.0;
+      for (size_t i = 0; i < scratch.circular_cols.size(); ++i) {
+        const double diff = row[scratch.circular_cols[i]] -
+          centres[c + scratch.circular_centre_cols[i] * nC];
+        key += diff * diff;
+      }
+      if constexpr (CircleActive) {
+        const double a1 = std::fabs(row[p - 1] - centres[c + circle_col * nC]);
+        const double a2 = 2 * M_PI - a1;
+        key += (a1 < a2) ? a1 * a1 : a2 * a2;
+      }
+      if (key < best ||
+          (!scan_all && delta == AssignmentDelta::CentreMoved &&
+           key == best && c < best_c)) {
+        best = key;
+        best_c = c;
+      }
+    }
+    out.assignment[obs] = best_c;
+    out.best_keys[obs] = best;
+  }
+}
+
+template<bool LatActive, bool LonActive>
+static void reassign_sphere2_active(const double* x_row, int n,
+                                    const double* centres, int nC,
+                                    int lon_col, bool ordinary_centres,
+                                    AssignmentDelta delta, int touched,
+                                    const AssignmentCache& prev, AssignmentCache& out,
+                                    AssignScratch& scratch) {
+  const bool full = delta == AssignmentDelta::FullRecompute ||
+                    prev.assignment.size() != static_cast<size_t>(n) ||
+                    prev.best_keys.size() != static_cast<size_t>(n);
+  out.assignment.resize(n);
+  out.best_keys.resize(n);
+  for (int obs = 0; obs < n; ++obs) {
+    const int incumbent = full ? 0 : prev.assignment[obs];
+    if (!full && delta == AssignmentDelta::CentreRemoved && incumbent != touched) {
+      out.assignment[obs] = incumbent > touched ? incumbent - 1 : incumbent;
+      out.best_keys[obs] = prev.best_keys[obs];
+      continue;
+    }
+
+    const bool scan_all = full ||
+      ((delta == AssignmentDelta::CentreMoved ||
+        delta == AssignmentDelta::CentreRemoved) && incumbent == touched);
+    const int first = scan_all ? 0 :
+      (delta == AssignmentDelta::CentreAdded ? nC - 1 : touched);
+    const int end = scan_all ? nC : first + 1;
+    double best = scan_all ? std::numeric_limits<double>::infinity() : prev.best_keys[obs];
+    int best_c = scan_all ? 0 : incumbent;
+    const double sin_lat = scratch.sphere_sin[obs];
+    const double cos_lat = scratch.sphere_cos[obs];
+    const double lon = x_row[2 * static_cast<size_t>(obs) + 1];
+    const bool ordinary_lon = ordinary_centres && std::fabs(lon) <= M_PI;
+    const auto exact_key = [&](int c) {
+      const double angle_diff = LonActive
+        ? std::cos(lon - centres[c + lon_col * nC]) : 1.0;
+      double cosine = sin_lat * (LatActive ? scratch.centre_sin[c] : sin_lat) +
+        cos_lat * (LatActive ? scratch.centre_cos[c] : cos_lat) * angle_diff;
+      if (cosine > 1.0) cosine = 1.0;
+      if (cosine < -1.0) cosine = -1.0;
+      const double angle = std::acos(cosine);
+      return angle * angle;
+    };
+    for (int c = first; c < end; ++c) {
+      double angle_diff = 1.0;
+      if constexpr (LonActive) {
+        // Large angles can lose substantial precision when subtracted.
+        angle_diff = !ordinary_lon
+          ? std::cos(lon - centres[c + lon_col * nC])
+          : scratch.sphere_lon_cos[obs] * scratch.centre_lon_cos[c] +
+            scratch.sphere_lon_sin[obs] * scratch.centre_lon_sin[c];
+      }
+      double cosine = sin_lat * (LatActive ? scratch.centre_sin[c] : sin_lat) +
+        cos_lat * (LatActive ? scratch.centre_cos[c] : cos_lat) * angle_diff;
+      if (cosine > 1.0) cosine = 1.0;
+      if (cosine < -1.0) cosine = -1.0;
+      const double key = -cosine;
+      bool wins = key < best;
+      // Resolve near-ties using the original formula, including its rounding.
+      if (std::fabs(key - best) <= 16 * std::numeric_limits<double>::epsilon()) {
+        const double candidate = exact_key(c);
+        const double incumbent_key = exact_key(best_c);
+        wins = candidate < incumbent_key ||
+          (candidate == incumbent_key && c < best_c);
+      }
+      if (wins) {
+        best = key;
+        best_c = c;
+      }
+    }
+    out.assignment[obs] = best_c;
+    out.best_keys[obs] = best;
+  }
+}
+
+// For one two-coordinate sphere, the cosine of the angular distance is a
+// monotone comparison key. Cache trigonometry and avoid acos per pair.
+static void reassign_sphere2(const double* x_row, int n,
+                             const double* centres, int nC, int d,
+                             const int* dim0, AssignmentDelta delta, int touched,
+                             const AssignmentCache& prev, AssignmentCache& out,
+                             AssignScratch& scratch) {
+  if (scratch.sphere_sin.size() != static_cast<size_t>(n)) {
+    scratch.sphere_sin.resize(n);
+    scratch.sphere_cos.resize(n);
+    scratch.sphere_lon_sin.resize(n);
+    scratch.sphere_lon_cos.resize(n);
+    for (int obs = 0; obs < n; ++obs) {
+      const double* row = x_row + 2 * static_cast<size_t>(obs);
+      scratch.sphere_sin[obs] = std::sin(row[0]);
+      scratch.sphere_cos[obs] = std::cos(row[0]);
+      scratch.sphere_lon_sin[obs] = std::sin(row[1]);
+      scratch.sphere_lon_cos[obs] = std::cos(row[1]);
+    }
+  }
+
+  int lat_col = -1;
+  int lon_col = -1;
+  for (int di = 0; di < d; ++di) {
+    if (dim0[di] == 0) lat_col = di;
+    else if (dim0[di] == 1) lon_col = di;
+  }
+  if (lat_col >= 0) {
+    scratch.centre_sin.resize(nC);
+    scratch.centre_cos.resize(nC);
+    for (int c = 0; c < nC; ++c) {
+      const double lat = centres[c + lat_col * nC];
+      scratch.centre_sin[c] = std::sin(lat);
+      scratch.centre_cos[c] = std::cos(lat);
+    }
+  }
+  bool ordinary_centres = true;
+  if (lon_col >= 0) {
+    scratch.centre_lon_sin.resize(nC);
+    scratch.centre_lon_cos.resize(nC);
+    for (int c = 0; c < nC; ++c) {
+      const double lon = centres[c + lon_col * nC];
+      scratch.centre_lon_sin[c] = std::sin(lon);
+      scratch.centre_lon_cos[c] = std::cos(lon);
+      if (std::fabs(lon) > M_PI) ordinary_centres = false;
+    }
+  }
+
+  if (lat_col >= 0 && lon_col >= 0) {
+    reassign_sphere2_active<true, true>(x_row, n, centres, nC, lon_col,
+      ordinary_centres, delta, touched, prev, out, scratch);
+  } else if (lat_col >= 0) {
+    reassign_sphere2_active<true, false>(x_row, n, centres, nC, lon_col,
+      ordinary_centres, delta, touched, prev, out, scratch);
+  } else if (lon_col >= 0) {
+    reassign_sphere2_active<false, true>(x_row, n, centres, nC, lon_col,
+      ordinary_centres, delta, touched, prev, out, scratch);
+  } else {
+    reassign_sphere2_active<false, false>(x_row, n, centres, nC, lon_col,
+      ordinary_centres, delta, touched, prev, out, scratch);
+  }
+}
 
 static void reassign(const double* x_row, int n, int p,
                      const double* centres, int nC, int d,
@@ -476,6 +686,45 @@ static void reassign(const double* x_row, int n, int p,
                      AssignScratch& scratch) {
   scratch.dim0.resize(d);
   for (int i = 0; i < d; ++i) scratch.dim0[i] = dim1[i] - 1;
+
+  if (p == 2 && metric.size() == 1 && metric[0] == 1 &&
+      members.size() == 1 && members[0] == 2) {
+    reassign_sphere2(x_row, n, centres, nC, d, scratch.dim0.data(),
+                     delta, touched, prev, out, scratch);
+    return;
+  }
+
+  const bool circular = euclidean_circle_metric(p, metric, members);
+  if (circular && !scratch.circular_data_checked) {
+    scratch.circular_data_finite = n == 0 || std::all_of(
+      x_row, x_row + static_cast<size_t>(n) * p,
+      [](double value) { return std::isfinite(value); });
+    scratch.circular_data_checked = true;
+  }
+  if (circular && scratch.circular_data_finite) {
+    scratch.circular_cols.clear();
+    scratch.circular_centre_cols.clear();
+    int circle_col = -1;
+    // The general kernel sums Euclidean coordinates in global column order.
+    for (int col = 0; col < p; ++col) {
+      for (int di = 0; di < d; ++di) {
+        if (scratch.dim0[di] != col) continue;
+        if (col == p - 1) circle_col = di;
+        else {
+          scratch.circular_cols.push_back(col);
+          scratch.circular_centre_cols.push_back(di);
+        }
+      }
+    }
+    if (circle_col >= 0) {
+      reassign_euclidean_circle<true>(x_row, n, p, centres, nC, circle_col,
+                                     delta, touched, prev, out, scratch);
+    } else {
+      reassign_euclidean_circle<false>(x_row, n, p, centres, nC, circle_col,
+                                      delta, touched, prev, out, scratch);
+    }
+    return;
+  }
 
   const bool cold = prev.assignment.size() != static_cast<size_t>(n) ||
                     prev.best_keys.size() != static_cast<size_t>(n);
@@ -1729,6 +1978,59 @@ extern "C" {
 
     const int progressWidth = 40;
     int lastFilled = -1;
+
+    if ((p == 2 && metric.size() == 1 && metric[0] == 1 &&
+         members.size() == 1 && members[0] == 2) ||
+        euclidean_circle_metric(p, metric, members)) {
+      std::fill(p_out, p_out + static_cast<size_t>(n) * numSamples, 0.0);
+      int lastProgress = 0;
+      for (int j = 0; j < m; ++j) {
+        int previous = -1;
+        for (int s = 0; s < numSamples; ++s) {
+          const int idx = s * m + j;
+          const int nC = flat.nC[idx];
+          const int d = flat.d[idx];
+          const size_t centre_count = static_cast<size_t>(nC) * d;
+          const bool unchanged = previous >= 0 &&
+            flat.nC[previous] == nC && flat.d[previous] == d &&
+            std::equal(flat.dims.begin() + flat.dim_off[idx],
+                       flat.dims.begin() + flat.dim_off[idx] + d,
+                       flat.dims.begin() + flat.dim_off[previous]) &&
+            (centre_count == 0 ||
+             std::memcmp(flat.centres.data() + flat.centre_off[idx],
+                         flat.centres.data() + flat.centre_off[previous],
+                         centre_count * sizeof(double)) == 0);
+
+          if (!unchanged) {
+            const double* centres = flat.centres.data() + flat.centre_off[idx];
+            dim1.assign(flat.dims.begin() + flat.dim_off[idx],
+                        flat.dims.begin() + flat.dim_off[idx] + d);
+            reassign(x_row.data(), n, p, centres, nC, d, dim1,
+                     AssignmentDelta::FullRecompute, 0, euclidean,
+                     metric, members, ncats, cat_weight,
+                     AssignmentCache{}, cache, assign_scratch);
+          }
+
+          const double* mu = flat.mus.data() + flat.mu_off[idx];
+          double* draw = p_out + static_cast<size_t>(s) * n;
+          for (int obs = 0; obs < n; ++obs)
+            draw[obs] += mu[cache.assignment[obs]];
+          previous = idx;
+
+          const int progress = static_cast<int>(
+            (static_cast<long long>(j) * numSamples + s + 1) / m);
+          if (progress != lastProgress) {
+            maybe_progress("Predict", progress, numSamples, progressWidth,
+                           lastFilled, showProgress);
+            lastProgress = progress;
+          } else if (s % 64 == 0) {
+            R_CheckUserInterrupt();
+          }
+        }
+      }
+      UNPROTECT(1);
+      return outPredMatrix;
+    }
 
     for (int s = 0; s < numSamples; ++s) {
       maybe_progress("Predict", s + 1, numSamples, progressWidth,

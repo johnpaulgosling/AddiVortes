@@ -2,6 +2,11 @@
 
 ## AddiVortes 1.0.2
 
+* Fitting and prediction for a single two-coordinate spherical space use cached
+  trigonometric values and faster nearest-centre comparisons. Prediction also
+  reuses assignments when consecutive posterior draws share a tessellation.
+* Mixed Euclidean and one-dimensional circular models use a faster distance
+  kernel and reuse unchanged tessellation assignments during prediction.
 * `AddiVortes()` gains `eskinWeight` for Eskin distance
   (`cat.onehot = FALSE`). A mismatch on categorical column k contributes
   `w_k * 2 / d_k^2`, where `d_k` is the largest integer code of that column
