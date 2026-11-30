@@ -126,6 +126,28 @@ test_that("two-dimensional spherical assignments match the general metric path",
   )
 })
 
+test_that("spherical near ties use the general metric's rounding", {
+  withr::local_seed(813)
+  query <- cbind(runif(1000, -pi / 2, pi / 2), runif(1000, -pi, pi))
+  for (offset in c(0, 1e-14, 1e-8)) {
+    centres <- rbind(c(0.1, pi - offset), c(0.1, -pi + offset))
+    for (order in list(1:2, 2:1)) {
+      ordered_centres <- centres[order, , drop = FALSE]
+      for (active in list(1L, 2L, c(1L, 2L), c(2L, 1L))) {
+        expect_identical(
+          AddiVortes:::knnx_index(ordered_centres, query, active, 1L, 2L),
+          AddiVortes:::knnx_index(
+            cbind(0, ordered_centres), cbind(0, query), active + 1L,
+            c(0L, 1L), c(1L, 2L)
+          ),
+          info = paste("offset:", offset, "order:", paste(order, collapse = ","),
+                       "active:", paste(active, collapse = ","))
+        )
+      }
+    }
+  }
+})
+
 test_that("spherical predictions reuse only unchanged tessellations", {
   x <- rbind(c(0, -2), c(0.3, 0), c(-0.2, 2))
   a <- matrix(c(-0.3, -1, 0.3, 1), ncol = 2, byrow = TRUE)
