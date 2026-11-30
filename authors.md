@@ -18,13 +18,13 @@ Source:
 [`DESCRIPTION`](https://github.com/johnpaulgosling/AddiVortes/blob/main/DESCRIPTION)
 
 Stone A, Gosling J, Iskauskas A, Thomson L (2026). *AddiVortes:
-(Bayesian) Additive Voronoi Tessellations*. R package version 1.0.2,
+(Bayesian) Additive Voronoi Tessellations*. R package version 1.0.3,
 <https://johnpaulgosling.github.io/AddiVortes/>.
 
     @Manual{,
       title = {AddiVortes: (Bayesian) Additive Voronoi Tessellations},
       author = {Adam Stone and John Paul Gosling and Andrew Iskauskas and Leo Thomson},
       year = {2026},
-      note = {R package version 1.0.2},
+      note = {R package version 1.0.3},
       url = {https://johnpaulgosling.github.io/AddiVortes/},
     }

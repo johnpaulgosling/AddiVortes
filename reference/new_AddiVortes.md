@@ -17,8 +17,8 @@ new_AddiVortes(
   inSampleRmse,
   metric = "E",
   members = rep(1, length(xCentres)),
-  metric_aug = "E",
-  member_aug = rep(1, length(xCentres)),
+  metricAug = "E",
+  memberAug = rep(1, length(xCentres)),
   catEncoding = NULL,
   eskin = NULL,
   traceStats = NULL,
@@ -77,14 +77,14 @@ new_AddiVortes(
 
   The membership vector for the covariates
 
-- metric_aug:
+- metricAug:
 
   The augmented metric after categorical variables are converted to
   one-hot
 
-- member_aug:
+- memberAug:
 
-  The membership vector corresponding to metric_aug
+  The membership vector corresponding to metricAug
 
 - catEncoding:
 

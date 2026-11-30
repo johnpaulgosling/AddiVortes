@@ -5,12 +5,12 @@ covariates** — variables that take a discrete set of named levels, such
 as region, product type, or treatment group. Because Voronoi
 tessellations require numerical distances between points, categorical
 variables need a distance measure. `AddiVortes` offers two approaches,
-controlled by the `cat.onehot` argument:
+controlled by the `catOnehot` argument:
 
-- **One-hot encoding** (`cat.onehot = TRUE`, the default): each
+- **One-hot encoding** (`catOnehot = TRUE`, the default): each
   categorical variable is expanded into binary indicator columns, and
   distances are Euclidean.
-- **Eskin distance** (`cat.onehot = FALSE`): categories are kept as a
+- **Eskin distance** (`catOnehot = FALSE`): categories are kept as a
   single integer-coded column, and mismatches use the Eskin et
   al. (2002) distance.
 
@@ -64,15 +64,15 @@ The column name for each binary indicator follows the pattern
 `region_North`, `region_South`, `region_West` (with `"East"` as
 reference).
 
-`catScaling` only applies when `cat.onehot = TRUE`. With Eskin distance
+`catScaling` only applies when `catOnehot = TRUE`. With Eskin distance
 it has no effect.
 
-### 3. Eskin Distance (`cat.onehot = FALSE`)
+### 3. Eskin Distance (`catOnehot = FALSE`)
 
 Instead of expanding categories into binary columns, you can keep each
 categorical covariate as a single integer-coded column and measure
 mismatches with **Eskin distance** (Eskin et al., 2002). Set
-`cat.onehot = FALSE` when calling
+`catOnehot = FALSE` when calling
 [`AddiVortes()`](https://johnpaulgosling.github.io/AddiVortes/reference/AddiVortes.md):
 
 ``` r
@@ -80,7 +80,7 @@ mismatches with **Eskin distance** (Eskin et al., 2002). Set
 fit_eskin <- AddiVortes(
   y = y_train,
   x = x_train,
-  cat.onehot = FALSE,
+  catOnehot = FALSE,
   showProgress = FALSE
 )
 ```
@@ -119,7 +119,7 @@ the overlap weight `w = d^2 / 2`, which makes every mismatch contribute
 fit_overlap <- AddiVortes(
   y = y_train,
   x = x_train,
-  cat.onehot = FALSE,
+  catOnehot = FALSE,
   eskinWeight = c(
     nlevels(x_train$region)^2 / 2,
     nlevels(x_train$product)^2 / 2
@@ -135,7 +135,7 @@ number of binary columns.
 
 ### 4. Choosing Between One-Hot and Eskin
 
-|  | One-hot (`cat.onehot = TRUE`) | Eskin (`cat.onehot = FALSE`) |
+|  | One-hot (`catOnehot = TRUE`) | Eskin (`catOnehot = FALSE`) |
 |----|----|----|
 | Representation | *d* − 1 binary columns per categorical variable | One integer-coded column per categorical variable |
 | Distance | Euclidean on the binary indicators | Eskin: mismatch cost *w* × 2/*d*² |
@@ -246,7 +246,7 @@ comparable range inside the model.
 
 Fitting the model is identical to the standard workflow — simply pass
 the data frame with character or factor columns directly. `AddiVortes`
-handles the encoding internally (`cat.onehot = TRUE` is the default).
+handles the encoding internally (`catOnehot = TRUE` is the default).
 
 ``` r
 
@@ -266,7 +266,7 @@ fit <- AddiVortes(
   totalMCMCIter = 500,
   mcmcBurnIn = 100,
   catScaling = 1, # default: binary columns span [0, 1]
-  cat.onehot = TRUE, # default: one-hot encoding
+  catOnehot = TRUE, # default: one-hot encoding
   showProgress = FALSE
 )
 ```
@@ -389,7 +389,7 @@ fit_cs2 <- AddiVortes(
   totalMCMCIter = 500,
   mcmcBurnIn = 100,
   catScaling = 2, # give categorical differences twice as much weight
-  cat.onehot = TRUE,
+  catOnehot = TRUE,
   showProgress = FALSE
 )
 ```
@@ -434,7 +434,7 @@ fit_eskin <- AddiVortes(
   m = 50,
   totalMCMCIter = 500,
   mcmcBurnIn = 100,
-  cat.onehot = FALSE, # Eskin distance on integer-coded categories
+  catOnehot = FALSE, # Eskin distance on integer-coded categories
   showProgress = FALSE
 )
 ```
@@ -488,10 +488,10 @@ practical way to choose.
 
 - Pass `character` or `factor` columns directly in the covariate data
   frame; `AddiVortes` detects them automatically.
-- **One-hot encoding** (`cat.onehot = TRUE`, default): a categorical
+- **One-hot encoding** (`catOnehot = TRUE`, default): a categorical
   variable with *d* levels is converted to *d − 1* binary (0/1)
   indicator columns.
-- **Eskin distance** (`cat.onehot = FALSE`): categories stay as one
+- **Eskin distance** (`catOnehot = FALSE`): categories stay as one
   integer-coded column; a mismatch costs *w* × 2/*d*² (Eskin et al.,
   2002), with default *w* = 1. Set `eskinWeight = d^2/2` so that every
   mismatch contributes 1.
@@ -501,9 +501,9 @@ practical way to choose.
   (e.g. `product_Premium`).
 - **`catScaling`** (default 1) controls the weight given to categorical
   differences under one-hot encoding. It is ignored when
-  `cat.onehot = FALSE`.
+  `catOnehot = FALSE`.
 - **`eskinWeight`** (default 1) controls the Eskin mismatch cost *w* ×
-  2/*d*². It is ignored when `cat.onehot = TRUE`. The overlap setting
+  2/*d*². It is ignored when `catOnehot = TRUE`. The overlap setting
   `d^2/2` makes a mismatch contribute 1. Training level counts and
   weights are stored on the fit and reused by
   [`predict()`](https://rdrr.io/r/stats/predict.html).

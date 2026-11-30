@@ -9,16 +9,16 @@ classes). The task is chosen automatically from `y`.
 
 The function can handle multiple types of covariates, including
 continuous, spherical and categorical. Categorical covariates are
-automatically detected. By default (`cat.onehot = TRUE`) they are
-one-hot encoded, with the first level of each categorical variable used
-as the reference category; the `catScaling` parameter then controls the
-weight of categorical differences in distance calculations. Setting
-`cat.onehot = FALSE` instead keeps each categorical covariate as a
-single integer-coded column and uses Eskin distance (Eskin et al.,
-2002). For spherical covariates, the function assumes that the final
-spherical dimension corresponds to the polar angle, which has a range of
-0 to 2\*pi. The `metric` parameter can be used to specify the type of
-each covariate (Euclidean, Spherical, or Categorical), and the `members`
+automatically detected. By default (`catOnehot = TRUE`) they are one-hot
+encoded, with the first level of each categorical variable used as the
+reference category; the `catScaling` parameter then controls the weight
+of categorical differences in distance calculations. Setting
+`catOnehot = FALSE` instead keeps each categorical covariate as a single
+integer-coded column and uses Eskin distance (Eskin et al., 2002). For
+spherical covariates, the function assumes that the final spherical
+dimension corresponds to the polar angle, which has a range of 0 to
+2\*pi. The `metric` parameter can be used to specify the type of each
+covariate (Euclidean, Spherical, or Categorical), and the `members`
 parameter can indicate membership of covariates into different subspaces
 when using multiple spheres in covariate space.
 
@@ -42,7 +42,7 @@ AddiVortes(
   metric = "E",
   members = NULL,
   catScaling = 1,
-  cat.onehot = TRUE,
+  catOnehot = TRUE,
   eskinWeight = 1,
   showProgress = interactive()
 )
@@ -145,7 +145,7 @@ AddiVortes(
   (e.g. a column `grp` with levels `"A"`, `"B"`, `"C"` produces columns
   `grp_B` and `grp_C`, with `"A"` as the reference level).
 
-- cat.onehot:
+- catOnehot:
 
   Should categorical covariates be one-hot encoded? Default `TRUE`. When
   `TRUE`, each categorical covariate with *d* levels is expanded to
@@ -159,7 +159,7 @@ AddiVortes(
 
 - eskinWeight:
 
-  Positive weights for Eskin mismatches when `cat.onehot = FALSE`. A
+  Positive weights for Eskin mismatches when `catOnehot = FALSE`. A
   mismatch on categorical column \\k\\ contributes \\w_k \times 2 /
   d_k^2\\, where \\d_k\\ is the largest integer code of that column in
   the training data. The default `1` keeps the unweighted Eskin cost \\2
@@ -168,8 +168,8 @@ AddiVortes(
   Setting \\w_k = d_k^2 / 2\\ makes every mismatch contribute 1, the
   same squared distance as one full-range Euclidean covariate, while the
   factor stays a single column. Non-positive values are an error.
-  Ignored when `cat.onehot = TRUE`. The weights and training level
-  counts are stored on the fit and reused by
+  Ignored when `catOnehot = TRUE`. The weights and training level counts
+  are stored on the fit and reused by
   [`predict()`](https://rdrr.io/r/stats/predict.html), so a test set
   that omits a training level cannot change \\d_k\\ or \\w_k\\.
 
@@ -184,7 +184,7 @@ tessellations, dimensions and predictions, plus per-iteration trace
 statistics used by
 [`traceplots()`](https://johnpaulgosling.github.io/AddiVortes/reference/traceplots.md).
 Classification fits also store `task`, `classLevels`, `nLatents` and
-in-sample accuracy. Eskin fits (`cat.onehot = FALSE` with categorical
+in-sample accuracy. Eskin fits (`catOnehot = FALSE` with categorical
 columns) store `eskin`, a list of the training level counts and the
 `eskinWeight` values used by
 [`predict()`](https://rdrr.io/r/stats/predict.html).
