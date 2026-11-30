@@ -165,8 +165,8 @@ latentLinkMatrices_internal <- function(object, x_scaled, showProgress = FALSE) 
       tess_d,
       dim_d,
       pred_d,
-      as.integer(object$metric_red),
-      as.integer(object$member_red),
+      as.integer(object$metricRed),
+      as.integer(object$memberRed),
       as.logical(showProgress && d == n_latents),
       eskin_args$ncat,
       eskin_args$weight

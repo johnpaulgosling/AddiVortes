@@ -11,7 +11,7 @@ test_that("Simple AddiVortes fit 1", {
   results <- AddiVortes(Y, X, 10,
     90, 10,
     6, 0.85, 3, 0.8, 3, 25,
-    InitialSigma = "Linear"
+    initialSigma = "Linear"
   )
 
   expect_equal(round(results$inSampleRmse, 3), 0.689)
@@ -28,7 +28,7 @@ test_that("Simple AddiVortes fit 2", {
   results <- AddiVortes(Y, X, 5,
     150, 50,
     6, 0.85, 3, 0.8, 3, 25,
-    InitialSigma = "Linear"
+    initialSigma = "Linear"
   )
 
 
@@ -46,7 +46,7 @@ test_that("Simple AddiVortes fit 3", {
   results <- AddiVortes(Y, X, 10,
     200, 100,
     6, 0.85, 3, 0.8, 3, 25,
-    InitialSigma = "Linear"
+    initialSigma = "Linear"
   )
 
   expect_equal(round(results$inSampleRmse, 3), 1.129)
@@ -90,7 +90,7 @@ test_that("Thinning parameter works correctly", {
   results <- AddiVortes(Y, X, 10,
     120, 30,
     6, 0.85, 3, 0.8, 3, 25,
-    InitialSigma = "Linear",
+    initialSigma = "Linear",
     thinning = 3,
     showProgress = FALSE
   )
@@ -103,4 +103,28 @@ test_that("Thinning parameter works correctly", {
   # Verify predictions work with thinning
   preds <- predict(results, X_test, showProgress = FALSE)
   expect_equal(length(preds), nrow(X_test))
+})
+
+test_that("AddiVortes formals use transparent camelCase names", {
+  nms <- names(formals(AddiVortes))
+  expect_true(all(c(
+    "sigmaDf", "sigmaQuantile", "meanScale", "centreProposalSd",
+    "expectedDims", "centreRate", "initialSigma"
+  ) %in% nms))
+  expect_false(any(c(
+    "nu", "q", "k", "sd", "Omega", "LambdaRate", "InitialSigma"
+  ) %in% nms))
+
+  withr::local_seed(42)
+  x <- matrix(rnorm(40), 20, 2)
+  y <- rnorm(20)
+  fit <- AddiVortes(
+    y, x,
+    m = 3, totalMCMCIter = 20, mcmcBurnIn = 5,
+    centreProposalSd = 0.4, expectedDims = 1, centreRate = 3,
+    showProgress = FALSE
+  )
+  expect_s3_class(fit, "AddiVortes")
+  expect_true(all(c("metricRed", "memberRed") %in% names(fit)))
+  expect_false(any(c("metric_red", "member_red") %in% names(fit)))
 })

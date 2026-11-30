@@ -1,10 +1,12 @@
-## Submission of AddiVortes 1.0.2
+## Submission of AddiVortes 1.0.4
 
-This is a patch release. `AddiVortes()` gains `eskinWeight`, a positive
-weight on the Eskin mismatch used when `cat.onehot = FALSE`. The default
-weight is 1, so existing Eskin fits are unchanged. Setting the weight to
-`d^2 / 2` makes every categorical mismatch contribute 1. The training
-level counts and weights are stored on the fit and reused by `predict()`.
+This is a patch release. User-facing prior and MCMC argument names are now
+consistent camelCase and more descriptive (`sigmaDf`, `sigmaQuantile`,
+`meanScale`, `centreProposalSd`, `expectedDims`, `centreRate`,
+`initialSigma`). Help pages still document the Stone and Gosling (2025)
+symbols. Fit objects use `metricRed` / `memberRed`. Euclidean centre-move
+proposals now honour `centreProposalSd` (the previous `sd` argument was
+ignored after set-up).
 
 ## Test environments
 

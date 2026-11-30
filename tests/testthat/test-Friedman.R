@@ -109,7 +109,7 @@ test_that("Friedman ensemble predict matches cellIndices reference", {
   preds_cpp <- predict(fit, test$x, showProgress = FALSE)
 
   xNewScaled <- applyScaling_internal(test$x, fit$xCentres, fit$xRanges)
-  metricAug <- rep(fit$metric_red, fit$member_red)
+  metricAug <- rep(fit$metricRed, fit$memberRed)
   xNewScaled[, metricAug != 0] <- test$x[, metricAug != 0]
   nObs <- nrow(xNewScaled)
   m <- length(fit$posteriorTess[[1]])
@@ -121,8 +121,8 @@ test_that("Friedman ensemble predict matches cellIndices reference", {
         xNewScaled,
         fit$posteriorTess[[s]][[j]],
         fit$posteriorDim[[s]][[j]],
-        fit$metric_red,
-        fit$member_red
+        fit$metricRed,
+        fit$memberRed
       )
       draw_pred <- draw_pred + fit$posteriorPred[[s]][[j]][idx]
     }

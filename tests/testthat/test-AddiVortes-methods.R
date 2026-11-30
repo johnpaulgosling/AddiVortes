@@ -355,7 +355,7 @@ test_that("compiled ensemble predict matches the per-tessellation R reference", 
   preds_cpp <- predict(fit, X_new, showProgress = FALSE)
 
   xNewScaled <- applyScaling_internal(X_new, fit$xCentres, fit$xRanges)
-  metricAug <- rep(fit$metric_red, fit$member_red)
+  metricAug <- rep(fit$metricRed, fit$memberRed)
   xNewScaled[, metricAug != 0] <- X_new[, metricAug != 0]
   nObs <- nrow(xNewScaled)
   m <- length(fit$posteriorTess[[1]])
@@ -367,8 +367,8 @@ test_that("compiled ensemble predict matches the per-tessellation R reference", 
         xNewScaled,
         fit$posteriorTess[[s]][[j]],
         fit$posteriorDim[[s]][[j]],
-        fit$metric_red,
-        fit$member_red
+        fit$metricRed,
+        fit$memberRed
       )
       draw_pred <- draw_pred + fit$posteriorPred[[s]][[j]][idx]
     }

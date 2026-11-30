@@ -1,5 +1,19 @@
 # AddiVortes News
 
+## AddiVortes 1.0.4
+
+* Standardised user-facing argument and fit-object names on camelCase, and
+  renamed several opaque prior parameters so their role is clearer without
+  reading the paper. Help pages still cross-reference the Stone and Gosling
+  (2025) symbols: `nu` to `sigmaDf` (ν), `q` to `sigmaQuantile` (q),
+  `k` to `meanScale` (k), `sd` to `centreProposalSd`, `Omega` to
+  `expectedDims` (Ω), `LambdaRate` to `centreRate` (λ), and `InitialSigma`
+  to `initialSigma`. Fit objects now expose `metricRed` / `memberRed`
+  instead of `metric_red` / `member_red`. Internal `one.hot` became `oneHot`.
+* Euclidean centre-move proposals now honour `centreProposalSd`. Previously the
+  `sd` argument was overwritten during set-up and Euclidean dimensions were
+  hard-coded to `0.8`.
+
 ## AddiVortes 1.0.3
 
 * The two-dimensional spherical assignment fast path now uses

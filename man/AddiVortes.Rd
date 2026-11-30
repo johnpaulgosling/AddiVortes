@@ -10,13 +10,13 @@ AddiVortes(
   m = 200,
   totalMCMCIter = 2000,
   mcmcBurnIn = 500,
-  nu = 6,
-  q = 0.85,
-  k = 3,
-  sd = 0.8,
-  Omega = min(3, ncol(x)),
-  LambdaRate = 5,
-  InitialSigma = "Linear",
+  sigmaDf = 6,
+  sigmaQuantile = 0.85,
+  meanScale = 3,
+  centreProposalSd = 0.8,
+  expectedDims = min(3, ncol(x)),
+  centreRate = 5,
+  initialSigma = "Linear",
   thinning = 1,
   metric = "E",
   members = NULL,
@@ -47,27 +47,33 @@ the number of tessellations \strong{per latent dimension} (there are
 
 \item{mcmcBurnIn}{The number of burn-in iterations. Default \code{500}.}
 
-\item{nu}{The degrees of freedom for the inverse-gamma prior on the residual
-variance. Ignored for classification, where the latent residual variance is
-fixed at 1.}
+\item{sigmaDf}{Degrees of freedom (\eqn{\nu}{nu} in Stone and Gosling, 2025)
+for the inverse-gamma prior on the residual variance. Ignored for
+classification, where the latent residual variance is fixed at 1.}
 
-\item{q}{The quantile used to set the inverse-gamma prior on the residual
-variance. Ignored for classification.}
+\item{sigmaQuantile}{Quantile (\eqn{q}{q} in the paper) used to calibrate the
+inverse-gamma prior on the residual variance. Ignored for classification.}
 
-\item{k}{Prior scale for tessellation output values. For regression,
+\item{meanScale}{Prior scale (\eqn{k}{k} in the paper) for tessellation cell
+means. For regression,
 \eqn{\sigma_\mu = 0.5/(k\sqrt{m})}{sigma_mu = 0.5/(k sqrt(m))} on the scaled
 response. For classification,
 \eqn{\sigma_\mu = 3/(k\sqrt{m})}{sigma_mu = 3/(k sqrt(m))} on the latent
-probit scale.}
+probit scale. Larger values shrink cell means more strongly towards zero.}
 
-\item{sd}{The standard deviation used in centre proposals.}
+\item{centreProposalSd}{Standard deviation used in Euclidean centre-move
+proposals. For non-Euclidean covariates the proposal scale is derived from
+the covariate range instead.}
 
-\item{Omega}{Omega/(number of covariates) is the prior probability of
-adding a dimension.}
+\item{expectedDims}{Prior expected number of active dimensions
+(\eqn{\Omega}{Omega} in the paper). The prior probability of adding a
+dimension is \eqn{\Omega / p}{expectedDims / p}, where \eqn{p}{p} is the
+number of covariates.}
 
-\item{LambdaRate}{The rate of the Poisson distribution for the number of centres.}
+\item{centreRate}{Poisson rate (\eqn{\lambda}{lambda} in the paper) for the
+number of centres in each tessellation.}
 
-\item{InitialSigma}{The method used to calculate the initial residual
+\item{initialSigma}{The method used to calculate the initial residual
 variance for regression (\code{"Linear"} or \code{"Naive"}). Ignored for
 classification.}
 
