@@ -13,9 +13,9 @@
 #' @param inSampleRmse The in-sample RMSE.
 #' @param metric The metric used for scaling covariates (default "E" for Euclidean).
 #' @param members The membership vector for the covariates
-#' @param metric_aug The augmented metric after categorical variables are converted
+#' @param metricAug The augmented metric after categorical variables are converted
 #' to one-hot
-#' @param member_aug The membership vector corresponding to metric_aug
+#' @param memberAug The membership vector corresponding to metricAug
 #' @param catEncoding Optional list of categorical encoding metadata returned by
 #'   \code{encodeCategories_internal}, or \code{NULL} if no categorical covariates
 #'   were present.
@@ -42,8 +42,8 @@ new_AddiVortes <- function(posteriorTess, posteriorDim,
                            xCentres, xRanges, yCentre, yRange,
                            inSampleRmse, metric = "E",
                            members = rep(1, length(xCentres)),
-                           metric_aug = "E",
-                           member_aug = rep(1, length(xCentres)),
+                           metricAug = "E",
+                           memberAug = rep(1, length(xCentres)),
                            catEncoding = NULL,
                            eskin = NULL,
                            traceStats = NULL,
@@ -53,8 +53,8 @@ new_AddiVortes <- function(posteriorTess, posteriorDim,
                            mPerLatent = NA_integer_,
                            inSampleAccuracy = NA_real_,
                            inSampleBrier = NA_real_) {
-  member_length <- sapply(unique(member_aug), function(x) sum(member_aug == x))
-  metric_type <- sapply(unique(member_aug), function(x) metric_aug[which(member_aug == x)[1]])
+  member_length <- sapply(unique(memberAug), function(x) sum(memberAug == x))
+  metric_type <- sapply(unique(memberAug), function(x) metricAug[which(memberAug == x)[1]])
   if (is.na(mPerLatent)) {
     n_tess <- if (length(posteriorTess) > 0) length(posteriorTess[[1]]) else 0L
     mPerLatent <- as.integer(n_tess / max(1L, nLatents))

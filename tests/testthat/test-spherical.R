@@ -169,7 +169,7 @@ test_that("spherical predictions reuse only unchanged tessellations", {
     posteriorPred = values, xCentres = c(0, 0), xRanges = c(1, 1),
     yCentre = 0, yRange = 1, inSampleRmse = NA_real_, metric = "S",
     members = c(1L, 1L),
-    metric_aug = c(1L, 1L), member_aug = c(1L, 1L)
+    metricAug = c(1L, 1L), memberAug = c(1L, 1L)
   )
   reference <- vapply(seq_along(tess), function(s) {
     result <- numeric(nrow(x))
